@@ -82,6 +82,7 @@ export default function TeacherOrb({
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const eyeRef = useRef<HTMLDivElement>(null);
+  const mouthRef = useRef<SVGPathElement>(null);
 
   useEffect(() => {
     const el = wrap.current!;
@@ -199,6 +200,12 @@ export default function TeacherOrb({
         eyeRef.current.style.transform = `translate(${s.lookX * 16}%, ${s.lookY * 14}%)`;
         eyeRef.current.style.setProperty("--sy", String(Math.max(0.08, sy * squint)));
       }
+      if (mouthRef.current) {
+        // a small chalk smile that opens with the voice, with a little flutter so it reads as talking
+        const open = reduced ? 0 : Math.min(1, s.speak * 1.5) * (0.75 + 0.25 * Math.sin(t * 23));
+        const smile = 7 - s.excite * 1.5;
+        mouthRef.current.setAttribute("d", `M 8 12 Q 50 ${(12 + smile - open * 4).toFixed(1)} 92 12 Q 50 ${(12 + smile + open * 30).toFixed(1)} 8 12 Z`);
+      }
 
       renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
@@ -240,6 +247,9 @@ export default function TeacherOrb({
               />
             ))}
           </div>
+          <svg viewBox="0 0 100 50" className="absolute left-1/2 top-[57%] w-[17%] -translate-x-1/2 overflow-visible" style={{ filter: "drop-shadow(0 0 4px rgba(255,255,240,.8)) drop-shadow(0 0 10px rgba(148,211,242,.35))" }}>
+            <path ref={mouthRef} d="M 8 12 Q 50 19 92 12 Q 50 19 8 12 Z" fill="#f6f3ea" stroke="#f6f3ea" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+          </svg>
         </div>
       )}
     </div>

@@ -62,3 +62,33 @@ Changes:
 
 **Still below 8, and why:** Sync (6): Kokoro on this CPU is slower than speech, so new lessons stall between sentences until pre-voiced. Generated lessons couldn't be tested end to end: the Claude key copied from Sentinel is rejected (401). Teacher presence and motion unchanged from round 2.
 **Next round:** a valid Claude key and real generated lessons; a faster voice path (pre-voice during the writing screen, or Kokoro on WebGPU in the browser); then Sage stepping forward and gesturing.
+
+## Round 4: a voice that keeps up, and a face that talks
+Changes:
+- **Two voice engines in parallel.** Kokoro now runs in two separate processes. Running it in threads crashed, and more threads per engine made it slower. Two processes roughly double the throughput on this 4-core laptop (61 s → 29 s for four sentences). Four processes were slower.
+- **Lessons are voiced ahead of time.** `/api/tts/warm` voices every shelf lesson at every age: 333 sentences, 0 failures. A new lesson from Claude starts voicing on the server while the page loads. Clips that are already being made are shared, never made twice.
+- **The queue follows the learner.** When the learner switches lessons, or jumps to another chapter, the clips still waiting in the queue are dropped. Voicing restarts from where the learner is now.
+- **"Sage is thinking"** shows inline in the caption when a clip isn't ready. If a clip fails, Sage falls back to the browser voice.
+- **Sage has a mouth.** It is a chalk-white smile that opens and closes with her voice level, and it stays still for people who prefer reduced motion.
+
+| Line | Round 3 | Round 4 | Notes |
+|---|---|---|---|
+| Wow on first sight | 8 | 8 | |
+| Teacher presence | 7 | 8 | The talking mouth makes her read as the one speaking. She still doesn't gesture |
+| Board craft | 8 | 8 | |
+| Sync | 6 | 7 | Shelf lessons start speaking 3 s after Start, with every clip served in under 1 s. Brand-new lessons still voice at about 1 sentence every 6–7 s, which is slower than speech |
+| Clarity | 8 | 8 | |
+| Type and color | 8 | 8 | |
+| Motion | 7 | 7 | Still judged from stills |
+| Landing | 8 | 8 | |
+| Range | 8 | 8 | |
+
+**Still below 8, and why:**
+- **Sync (7):** new lessons depend on how fast this CPU runs Kokoro. On a deployed server with more cores, or with ElevenLabs credits, this goes away.
+- **Motion (7):** not yet judged from a recording.
+- **Generated lessons:** still untested end to end, because the Claude key from Sentinel is rejected.
+
+**Next round:**
+- Record the demo path as video and judge motion.
+- Sage leans toward the board when she draws.
+- Real Claude lessons, once a valid key arrives.
