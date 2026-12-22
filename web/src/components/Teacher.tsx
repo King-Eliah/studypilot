@@ -5,7 +5,7 @@
 // follow the chalk nib, her arm reaches toward it while it draws, and she tilts her head while she
 // waits for an answer. One rAF loop writes attributes directly, so React never re-renders per frame.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { Presence } from "./TeacherOrb";
 
 const C = {
@@ -38,6 +38,7 @@ type Props = {
 };
 
 export default function Teacher({ presence, className = "", style, greet = false }: Props) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const root = useRef<SVGGElement>(null);
   const head = useRef<SVGGElement>(null);
   const eyes = useRef<SVGGElement>(null);
@@ -141,21 +142,21 @@ export default function Teacher({ presence, className = "", style, greet = false
       style={{ filter: "drop-shadow(0 18px 22px rgba(0,0,0,.45))", ...style }}
     >
       <defs>
-        <linearGradient id="t-fade" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`t-fade-${uid}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0.78" stopColor="#fff" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
-        <mask id="t-mask" maskUnits="userSpaceOnUse" x="-200" y="-40" width="720" height="480">
-          <rect x="-200" y="-40" width="720" height="480" fill="url(#t-fade)" />
+        <mask id={`t-mask-${uid}`} maskUnits="userSpaceOnUse" x="-200" y="-40" width="720" height="480">
+          <rect x="-200" y="-40" width="720" height="480" fill={`url(#t-fade-${uid})`} />
         </mask>
-        <radialGradient id="t-face" cx="0.42" cy="0.38" r="0.7">
+        <radialGradient id={`t-face-${uid}`} cx="0.42" cy="0.38" r="0.7">
           <stop offset="0" stopColor={C.skinLight} />
           <stop offset="0.7" stopColor={C.skin} />
           <stop offset="1" stopColor={C.skinShade} />
         </radialGradient>
       </defs>
 
-      <g mask="url(#t-mask)">
+      <g mask={`url(#t-mask-${uid})`}>
         <g ref={root}>
           {/* hair behind the head */}
           <g transform="translate(0 20)">
@@ -192,7 +193,7 @@ export default function Teacher({ presence, className = "", style, greet = false
             <circle cx="110" cy="176" r="5" fill="none" stroke="#e9c46a" strokeWidth="2" />
             <circle cx="210" cy="176" r="5" fill="none" stroke="#e9c46a" strokeWidth="2" />
             {/* face */}
-            <path d="M 112 140 C 112 96, 136 84, 160 84 C 184 84, 208 96, 208 140 C 208 178, 190 208, 160 210 C 130 208, 112 178, 112 140 Z" fill="url(#t-face)" />
+            <path d="M 112 140 C 112 96, 136 84, 160 84 C 184 84, 208 96, 208 140 C 208 178, 190 208, 160 210 C 130 208, 112 178, 112 140 Z" fill={`url(#t-face-${uid})`} />
             {/* hair cap and headband */}
             <path d="M 108 152 C 98 96, 126 74, 160 74 C 194 74, 222 96, 212 152 C 208 124, 196 110, 178 104 C 160 112, 138 110, 124 104 C 114 116, 110 132, 108 152 Z" fill={C.hair} />
             <path d="M 117 104 C 134 88, 186 88, 203 104" fill="none" stroke={C.band} strokeWidth="7" strokeLinecap="round" />

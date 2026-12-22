@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Board, { type BoardHandle } from "./Board";
 import { createPresence } from "./TeacherOrb";
 import Teacher from "./Teacher";
+import { classIdOf, getClass, writeLast } from "@/lesson/classes";
 import { howToStudy } from "@/lesson/howToStudy";
 import { parseNarration } from "@/lesson/script";
 import { listVoices, pickVoice, speakSentence, stopSpeech } from "@/lesson/narrator";
@@ -30,6 +31,7 @@ export default function LessonStage({ id }: { id: string }) {
   const [source, setSource] = useState<Source | null>(null);
   const [learner, setLearner] = useState<Learner>({ name: "", subject: "", examDate: null });
   const [level, setLevel] = useState<Level>("teen");
+  const [back, setBack] = useState<{ href: string; name: string }>({ href: "/app", name: "All classes" });
 
   useEffect(() => {
     const profile = readProfile();
@@ -37,6 +39,7 @@ export default function LessonStage({ id }: { id: string }) {
     let alive = true;
     (async () => {
       if (id === "how-to-study") {
+        setBack({ href: "/class/start-here", name: "Start here" });
         try {
           const saved = localStorage.getItem(STORE);
           if (saved) setLearner(JSON.parse(saved));
@@ -46,12 +49,20 @@ export default function LessonStage({ id }: { id: string }) {
       }
       const topic = topicById(id);
       if (topic?.load) {
+        void classIdOf(id).then(async (cid) => {
+          const c = cid ? await getClass(cid) : undefined;
+          if (alive && c) setBack({ href: `/class/${c.id}`, name: c.name });
+        });
         const levels = await topic.load();
         if (alive) setSource({ kind: "topic", topic, levels });
         return;
       }
       const saved = id.startsWith("mine-") ? await getLesson(id).catch(() => undefined) : undefined;
       if (!alive) return;
+      void classIdOf(id, saved).then(async (cid) => {
+        const c = cid ? await getClass(cid) : undefined;
+        if (alive && c) setBack({ href: `/class/${c.id}`, name: c.name });
+      });
       if (saved) {
         setLevel(saved.level);
         setSource({ kind: "mine", saved });
@@ -73,7 +84,7 @@ export default function LessonStage({ id }: { id: string }) {
 
   if (!lesson) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-room px-4 text-chalk">
         <div className="w-full" style={{ maxWidth: "min(1100px, 94vw)" }}>
           <Board>
             {source?.kind === "missing" && (
@@ -81,7 +92,7 @@ export default function LessonStage({ id }: { id: string }) {
                 <p className="font-hand text-[clamp(1rem,1.8vw,1.5rem)] text-chalk-blue">Hmm.</p>
                 <h1 className="font-chalk text-[clamp(2rem,4.4vw,3.8rem)] font-bold leading-tight">This lesson isn&apos;t on this device.</h1>
                 <p className="mt-2 max-w-[42ch] text-chalk-dim">Lessons Sage writes for you are kept in this browser. Pick another one, or ask Sage to write it again.</p>
-                <Link href="/learn" className="btn-chalk mt-5">Go to your lessons</Link>
+                <Link href="/app" className="btn-chalk mt-5">Go to your classes</Link>
               </div>
             )}
           </Board>
@@ -105,6 +116,7 @@ export default function LessonStage({ id }: { id: string }) {
     <Stage
       key={id}
       lesson={lesson}
+      back={back}
       eyebrow={source?.kind === "study" ? "Start here" : `For ${LEVELS.find((x) => x.id === lesson.level)?.label.toLowerCase() ?? "you"}s`}
       intro={(start) =>
         source?.kind === "study" ? (
@@ -127,7 +139,7 @@ export default function LessonStage({ id }: { id: string }) {
   );
 }
 
-function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () => void) => ReactNode; eyebrow: string }) {
+function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start: () => void) => ReactNode; eyebrow: string; back: { href: string; name: string } }) {
   const presence = useMemo(() => createPresence(), []);
   const board = useRef<BoardHandle>(null);
   const [phase, setPhase] = useState<Phase>("setup");
@@ -382,17 +394,24 @@ function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () =
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, pause, resume]);
 
+  useEffect(() => {
+    if (phase === "playing") writeLast({ id: lesson.id, title: lesson.title, scene, of: lesson.scenes.length, at: Date.now() });
+  }, [phase, scene, lesson]);
+
   const p = parsed[scene];
   const sentence = word >= 0 ? p.sentences[p.words[word].sentence] : p.sentences[0];
   const lessonOn = phase !== "setup";
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center overflow-hidden px-4 pb-6">
+    <main className="relative flex min-h-screen flex-col items-center overflow-hidden bg-room px-4 pb-6 text-chalk">
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(60% 50% at 30% 0%, rgba(244,214,106,.07), transparent 70%)" }} />
 
       {/* top bar */}
       <header className="relative z-10 flex w-full items-center justify-between gap-4 py-4" style={{ maxWidth: "var(--stage-w)" }}>
-        <Link href="/learn" className="font-chalk text-2xl font-bold tracking-wide text-chalk">StudyPilot</Link>
+        <Link href={back.href} className="flex items-center gap-1.5 text-chalk-dim transition-colors hover:text-chalk" aria-label={`Leave the classroom, back to ${back.name}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+          <span className="font-semibold">{back.name}</span>
+        </Link>
         <div className="hidden text-center sm:block">
           <p className="text-sm text-chalk-dim">{eyebrow}</p>
           <p className="font-semibold leading-tight">{lesson.title}</p>
@@ -673,7 +692,7 @@ function Done({ result, onReplay }: { result: { score: number; of: number } | nu
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <button onClick={onReplay} className="btn-chalk">Watch again</button>
-        <Link href="/learn" className="btn-ghost">Pick another lesson</Link>
+        <Link href="/app" className="btn-ghost">Back to your classes</Link>
       </div>
     </div>
   );

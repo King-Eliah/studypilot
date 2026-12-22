@@ -16,6 +16,8 @@ export type SavedLesson = {
   blueprint: LessonBlueprint;
   images: SlideImages;
   createdAt: number;
+  /** The class it was written for; lessons from before classes existed have none. */
+  classId?: string;
 };
 
 const K = (id: string) => `lesson:${id}`;

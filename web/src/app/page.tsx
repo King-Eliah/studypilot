@@ -25,7 +25,7 @@ export default function Home() {
         <span className="font-chalk text-2xl font-bold tracking-wide">StudyPilot</span>
         <nav className="flex items-center gap-2 text-[0.95rem]">
           <a href="#research" className="hidden rounded-full px-4 py-2 text-chalk-dim hover:text-chalk sm:inline">The research</a>
-          <Link href="/learn" className="rounded-full bg-white/10 px-4 py-2 font-semibold hover:bg-white/15">Open StudyPilot</Link>
+          <Link href="/app" className="rounded-full bg-white/10 px-4 py-2 font-semibold hover:bg-white/15">Open StudyPilot</Link>
         </nav>
       </header>
 
@@ -39,7 +39,7 @@ export default function Home() {
             topic, ask for anything, or hand over your lecture slides. Lesson one teaches how to study, from the research.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/learn" className="btn-chalk text-lg">
+            <Link href="/app" className="btn-chalk text-lg">
               <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden><path d="M4 2.5v13l11-6.5z" fill="currentColor" /></svg>
               Start learning
             </Link>
@@ -114,7 +114,7 @@ export default function Home() {
             Got slides from class? Drop in a PDF or PowerPoint. Sage reads every page, pins the important ones to the board and
             teaches them to you, then checks what you remember.
           </p>
-          <Link href="/learn" className="btn-ghost mt-7 text-lg">Bring your slides</Link>
+          <Link href="/app" className="btn-ghost mt-7 text-lg">Bring your slides</Link>
         </div>
         <figure className="board-frame">
           <div className="board-surface !aspect-auto px-[7%] py-[6%]">

@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Library from "@/components/Library";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Your lessons · StudyPilot" };
-
-export default function LearnPage() {
-  return <Library />;
+// The old library page is now the school's corridor.
+export default function Page() {
+  redirect("/app");
 }

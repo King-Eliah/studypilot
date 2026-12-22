@@ -22,6 +22,9 @@
   --color-chalk-yellow: var(--chalk-yellow);
   --color-chalk-pink: var(--chalk-pink);
   --color-chalk-blue: var(--chalk-blue);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-wall: var(--wall);
   --font-sans: var(--font-ui);
   --font-hand: var(--font-hand);
   --font-chalk: var(--font-chalk);
@@ -122,3 +125,99 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* ---------- the school: the corridor outside the classroom ----------
+   Daylight and painted walls, so stepping into the dark classroom feels like walking in. */
+:root {
+  --wall: #e3ebe5;        /* pale institutional green */
+  --wall-low: #cfdbd2;    /* the darker lower half of the wall */
+  --rail: #9db1a5;        /* the dado rail between them */
+  --ink: #14211c;
+  --ink-soft: #4b5c55;
+  --trim: #f4f7f3;        /* door frames */
+}
+/* each page paints its own room: Next keeps the last page mounted (hidden), so html/body can't follow it */
+.school { background: var(--wall); color: var(--ink); min-height: 100vh; color-scheme: light; }
+.school :focus-visible { outline-color: #1f6f5c; }
+
+.btn-ink {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .8rem 1.25rem; border-radius: 999px;
+  background: var(--ink); color: var(--trim); font-weight: 700;
+  transition: transform .15s ease, background .15s ease;
+}
+.btn-ink:hover { transform: translateY(-1px); background: #22352d; }
+.btn-ink:disabled { opacity: .4; transform: none; }
+.btn-enter {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  padding: .8rem 1.3rem; border-radius: 999px;
+  background: var(--chalk-yellow); color: #1b1a12; font-weight: 700;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.14), 0 8px 18px -10px rgba(120,90,10,.6);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn-enter:hover { transform: translateY(-1px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.14), 0 12px 24px -10px rgba(120,90,10,.7); }
+.field {
+  width: 100%; border-radius: 12px; background: #fff; color: var(--ink);
+  padding: .8rem 1rem; box-shadow: inset 0 0 0 1.5px rgba(20,33,28,.18);
+}
+.field::placeholder { color: rgba(20,33,28,.4); }
+.field:focus { outline: none; box-shadow: inset 0 0 0 2px #1f6f5c; }
+
+/* the corridor: doors stand against a two-tone wall, on a floor line */
+.corridor {
+  background:
+    linear-gradient(to bottom, transparent 0 56%, var(--rail) 56% calc(56% + 4px), var(--wall-low) calc(56% + 4px) calc(100% - 18px), #b7c5bb calc(100% - 18px) calc(100% - 14px), #c3cfc6 calc(100% - 14px));
+}
+.door { display: block; }
+.door-frame {
+  position: relative; aspect-ratio: 5 / 8; padding: 9px 9px 0; perspective: 700px;
+  border-radius: 8px 8px 0 0; background: var(--trim);
+  box-shadow: 0 0 0 1px rgba(20,33,28,.12), 0 18px 30px -22px rgba(20,33,28,.6);
+}
+/* what you see through the door when it opens: the dark classroom and its board */
+.door-inside {
+  position: absolute; inset: 9px 9px 0; border-radius: 3px 3px 0 0; overflow: hidden;
+  background: radial-gradient(80% 60% at 50% 30%, rgba(244,214,106,.18), transparent 70%), #121c19;
+}
+.door-inside::after {
+  content: ""; position: absolute; left: 18%; right: 10%; top: 22%; height: 26%;
+  background: #1f302a; box-shadow: 0 0 0 3px #6d7269;
+}
+.door-panel {
+  position: relative; height: 100%; border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, rgba(255,255,255,.07), transparent 30%, rgba(0,0,0,.12)), var(--door);
+  transform-origin: left center; transition: transform .55s cubic-bezier(.2,.8,.2,1), box-shadow .55s;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25);
+}
+.door:hover .door-panel, .door:focus-visible .door-panel { transform: rotateY(-38deg); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 18px 0 30px -12px rgba(0,0,0,.5); }
+.door-window {
+  position: absolute; left: 16%; right: 16%; top: 9%; aspect-ratio: 4 / 3;
+  border-radius: 3px; background: #1f302a;
+  box-shadow: 0 0 0 4px rgba(244,247,243,.85), inset 0 0 14px rgba(0,0,0,.5);
+  display: grid; place-items: center; overflow: hidden;
+}
+.door-plate {
+  position: absolute; left: 14%; right: 14%; top: 49%;
+  padding: .3rem .4rem; border-radius: 3px; background: var(--trim); color: var(--ink);
+  font-weight: 700; font-size: clamp(.85rem, 1.2vw, 1.02rem); line-height: 1.15; text-align: center;
+  box-shadow: 0 1px 0 rgba(0,0,0,.25);
+}
+.door-panel-lower {
+  position: absolute; left: 16%; right: 16%; top: 66%; bottom: 6%;
+  border-radius: 2px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.1), inset 0 0 0 3px rgba(0,0,0,.12);
+}
+.door-handle {
+  position: absolute; right: 8%; top: 58%; width: 9%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3c2, #d4a843 55%, #8f6a1c);
+  box-shadow: 0 2px 3px rgba(0,0,0,.35);
+}
+.door-new .door-frame { background: transparent; box-shadow: none; }
+.door-new .door-inside, .door-new .door-handle, .door-new .door-panel-lower { display: none; }
+.door-new .door-panel { background: rgba(255,255,255,.35); box-shadow: inset 0 0 0 2.5px rgba(20,33,28,.22); outline: 2.5px dashed rgba(20,33,28,.35); outline-offset: -2.5px; }
+.door-new:hover .door-panel, .door-new:focus-visible .door-panel { transform: none; background: rgba(255,255,255,.6); }
+.door-new .door-window { background: transparent; box-shadow: none; }
+.door-new .door-plate { background: transparent; box-shadow: none; }
+
+/* walking into the classroom */
+.entering { position: fixed; inset: 0; z-index: 100; pointer-events: none; background: #121c19; animation: enter .5s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes enter { from { clip-path: inset(30% 42% 0 42% round 6px); opacity: .6; } to { clip-path: inset(0 0 0 0 round 0); opacity: 1; } }
