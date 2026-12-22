@@ -1,32 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Teacher from "@/components/Teacher";
-import { createPresence, type Presence } from "@/components/TeacherOrb";
+import TeacherOrb, { createPresence, type Presence } from "@/components/TeacherOrb";
+import type { Doodle } from "@/lesson/doodles";
 
-const STATES: { label: string; make: () => Presence; greet?: boolean; talk?: boolean }[] = [
-  { label: "Resting", make: () => createPresence() },
-  { label: "Talking", make: () => ({ ...createPresence(), mode: "speaking" }), talk: true },
-  { label: "Writing up-left", make: () => ({ ...createPresence(), mode: "drawing", look: { x: -0.9, y: -0.7 }, reach: 1 }) },
-  { label: "Writing left", make: () => ({ ...createPresence(), mode: "drawing", look: { x: -1, y: -0.1 }, reach: 1 }) },
-  { label: "Asking", make: () => ({ ...createPresence(), mode: "listening" }) },
-  { label: "Hello", make: () => createPresence(), greet: true },
-];
+const SHAPES: (Doodle | null)[] = [null, "heart", "drop", "pie", "bulb", "growth", "globe", "star", "question"];
 
 export default function TeacherPreview() {
-  const [ps] = useState(() => STATES.map((s) => s.make()));
+  const [ps] = useState<Presence[]>(() => SHAPES.map(() => createPresence()));
+  const [cycle] = useState<Presence>(() => createPresence());
   useEffect(() => {
-    const id = setInterval(() => ps.forEach((p, i) => STATES[i].talk && (p.speak = Math.min(1, p.speak + 0.6 * Math.random()))), 120);
-    return () => clearInterval(id);
-  }, [ps]);
+    const t1 = setTimeout(() => ps.forEach((p, i) => (p.shape = SHAPES[i])), 600);
+    let k = 0;
+    const id = setInterval(() => { k++; cycle.shape = SHAPES[k % SHAPES.length]; }, 2600);
+    const talk = setInterval(() => ps.forEach((p, i) => i % 2 && (p.speak = Math.min(1, p.speak + 0.5 * Math.random()))), 120);
+    return () => { clearTimeout(t1); clearInterval(id); clearInterval(talk); };
+  }, [ps, cycle]);
   return (
-    <main style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, padding: 20 }}>
-      {STATES.map((s, i) => (
-        <figure key={s.label} className="board-surface" style={{ position: "relative", aspectRatio: "4 / 3", margin: 0 }}>
-          <Teacher presence={ps[i]} greet={s.greet} className="absolute" style={{ bottom: 0, right: "8%", height: "88%" }} />
-          <figcaption className="absolute left-3 top-2 text-sm text-chalk-dim">{s.label}</figcaption>
+    <main style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 16, padding: 20 }}>
+      {SHAPES.map((sh, i) => (
+        <figure key={i} className="board-surface" style={{ position: "relative", aspectRatio: "1", margin: 0 }}>
+          <div style={{ position: "absolute", inset: "12%" }}><TeacherOrb presence={ps[i]} className="h-full w-full" /></div>
+          <figcaption className="absolute left-3 top-2 text-sm text-chalk-dim">{sh ?? "ball"}</figcaption>
         </figure>
       ))}
+      <figure className="board-surface" style={{ position: "relative", aspectRatio: "1", margin: 0 }}>
+        <div style={{ position: "absolute", inset: "12%" }}><TeacherOrb presence={cycle} className="h-full w-full" /></div>
+        <figcaption className="absolute left-3 top-2 text-sm text-chalk-dim">cycling</figcaption>
+      </figure>
     </main>
   );
 }

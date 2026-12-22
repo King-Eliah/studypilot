@@ -2,17 +2,22 @@
 
 // Sage, the teacher: a sphere of chalk dust. Idle, it breathes. Speaking, waves run across it with
 // each word. Drawing, its dust swirls in bands. A few grains always drift off and fall, like chalk.
-// Two chalk eyes blink and follow the nib on the board. Everything is read from a shared `presence`
-// object in the animation loop, so the lesson can drive it without re-rendering React.
+// She shape-shifts: set `presence.shape` to a doodle and her dust flies into that drawing (a heart,
+// a water drop, a pie chart), keeping her eyes; clear it and she pulls back into a ball.
+// Everything is read from a shared `presence` object in the animation loop, so the lesson can drive
+// it without re-rendering React.
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import type { Doodle } from "@/lesson/doodles";
+import { shapePoints } from "@/lesson/shapes";
 
 export type Presence = {
   mode: "idle" | "speaking" | "drawing" | "listening";
   speak: number; // 0..1, kicks up on each word and decays
   look: { x: number; y: number }; // -1..1, where the eyes look
   reach?: number; // 1 while her chalk is out on the board, so she leans toward it
+  shape?: Doodle | null; // what she's turned into, or null for her own round self
 };
 
 export function createPresence(): Presence {
@@ -23,7 +28,9 @@ const vert = /* glsl */ `
 attribute vec3 aDir;
 attribute vec4 aSeed; // x depth, y size, z phase, w drifter
 attribute float aInk;
+attribute vec3 aFrom, aTo, aFromCol, aToCol;
 uniform float uTime, uSpeak, uSwirl, uBreath, uPix, uSize, uExcite;
+uniform float uT, uFromSphere, uToSphere;
 varying vec3 vCol;
 varying float vAlpha;
 
@@ -46,17 +53,36 @@ void main() {
   // chalk dust: some grains drift off the surface and fall, then reform
   float life = fract(uTime / (3.5 + aSeed.z * 3.5) + aSeed.z * 7.0);
   float drift = smoothstep(0.92, 1.0, aSeed.w) * life;
-  vec3 p = d * (r + drift * 0.45) + vec3(0.0, -drift * drift * 0.9, 0.0);
+  vec3 sp = d * (r + drift * 0.45) + vec3(0.0, -drift * drift * 0.9, 0.0);
+
+  // shape-shifting: each grain leaves at its own moment and arcs through the air to its new place
+  float tt = clamp((uT - aSeed.z * 0.4) / 0.6, 0.0, 1.0);
+  tt = tt * tt * (3.0 - 2.0 * tt);
+  vec3 fall = vec3(0.0, -drift * drift * 0.5, 0.0);
+  vec3 wobF = (vec3(n3(aFrom * 3.0 + uTime * 0.5), n3(aFrom * 3.0 + 9.0 + uTime * 0.5), 0.5) - 0.5) * 0.06;
+  vec3 wobT = (vec3(n3(aTo * 3.0 + uTime * 0.5), n3(aTo * 3.0 + 9.0 + uTime * 0.5), 0.5) - 0.5) * 0.06;
+  float beat = 1.0 + uSpeak * 0.05;
+  vec3 fromP = uFromSphere > 0.5 ? sp : aFrom * beat + wobF + fall;
+  vec3 toP = uToSphere > 0.5 ? sp : aTo * beat + wobT + fall;
+  vec3 p = mix(fromP, toP, tt);
+  vec3 sideways = normalize(vec3(-p.y, p.x, 0.25) + 0.0001);
+  p += sideways * sin(tt * 3.14159) * (0.25 + aSeed.y * 0.35);
+  float shaped = mix(1.0 - uFromSphere, 1.0 - uToSphere, tt);
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * (0.45 + aSeed.y * 1.1) * uPix * (1.0 - drift * 0.5) / -mv.z;
+  gl_PointSize = uSize * (0.45 + aSeed.y * 1.1) * uPix * (1.0 - drift * 0.5) * mix(1.0, 0.78, shaped) / -mv.z;
 
   vec3 white = vec3(0.93, 0.92, 0.88), yellow = vec3(0.96, 0.84, 0.42), pink = vec3(0.96, 0.64, 0.75), blue = vec3(0.58, 0.83, 0.95);
-  vCol = aInk < 0.5 ? white : aInk < 1.5 ? yellow : aInk < 2.5 ? pink : blue;
+  vec3 inkCol = aInk < 0.5 ? white : aInk < 1.5 ? yellow : aInk < 2.5 ? pink : blue;
+  vec3 fromC = uFromSphere > 0.5 ? inkCol : aFromCol;
+  vec3 toC = uToSphere > 0.5 ? inkCol : aToCol;
+  vCol = mix(fromC, toC, tt);
   float facing = clamp(normalize(-mv.xyz).z * 0.5 + 0.5, 0.0, 1.0);
   float front = smoothstep(-0.2, 0.6, (modelViewMatrix * vec4(d, 0.0)).z);
-  vAlpha = (0.10 + 0.42 * front) * (1.0 - drift * 0.6) * (0.6 + 0.4 * facing) * (0.65 + uSpeak * 0.8);
+  float sphereA = (0.10 + 0.42 * front) * (0.6 + 0.4 * facing) * (0.65 + uSpeak * 0.8);
+  float shapeA = 0.17 * (0.8 + uSpeak * 0.5);
+  vAlpha = mix(sphereA, shapeA, shaped) * (1.0 - drift * 0.6);
 }`;
 
 const frag = /* glsl */ `
@@ -120,6 +146,15 @@ export default function TeacherOrb({
     geo.setAttribute("aDir", new THREE.BufferAttribute(dir, 3));
     geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 4));
     geo.setAttribute("aInk", new THREE.BufferAttribute(ink, 1));
+    const aFrom = new THREE.BufferAttribute(new Float32Array(N * 3), 3);
+    const aTo = new THREE.BufferAttribute(new Float32Array(N * 3), 3);
+    const aFromCol = new THREE.BufferAttribute(new Float32Array(N * 3), 3);
+    const aToCol = new THREE.BufferAttribute(new Float32Array(N * 3), 3);
+    for (const a of [aFrom, aTo, aFromCol, aToCol]) a.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute("aFrom", aFrom);
+    geo.setAttribute("aTo", aTo);
+    geo.setAttribute("aFromCol", aFromCol);
+    geo.setAttribute("aToCol", aToCol);
     const uniforms = {
       uTime: { value: 0 },
       uSpeak: { value: 0 },
@@ -128,6 +163,9 @@ export default function TeacherOrb({
       uExcite: { value: 0 },
       uPix: { value: renderer.getPixelRatio() },
       uSize: { value: 40 },
+      uT: { value: 1 },
+      uFromSphere: { value: 1 },
+      uToSphere: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
       vertexShader: vert,
@@ -164,7 +202,26 @@ export default function TeacherOrb({
     let blinkAt = performance.now() + 1500;
     let blinkT = -1;
 
-    const s = { speak: 0, swirl: 0, excite: 0, lookX: 0, lookY: 0, rotY: 0, reach: 0, tilt: 0 };
+    const s = { speak: 0, swirl: 0, excite: 0, lookX: 0, lookY: 0, rotY: 0, reach: 0, tilt: 0, shaped: 0 };
+    let current: Doodle | null = null;
+    const morphTo = (next: Doodle | null) => {
+      // start from wherever she was headed last
+      if (current) {
+        (aFrom.array as Float32Array).set(aTo.array as Float32Array);
+        (aFromCol.array as Float32Array).set(aToCol.array as Float32Array);
+        aFrom.needsUpdate = aFromCol.needsUpdate = true;
+        uniforms.uFromSphere.value = 0;
+      } else uniforms.uFromSphere.value = 1;
+      if (next) {
+        const pts = shapePoints(next, N);
+        (aTo.array as Float32Array).set(pts.pos);
+        (aToCol.array as Float32Array).set(pts.col);
+        aTo.needsUpdate = aToCol.needsUpdate = true;
+        uniforms.uToSphere.value = 0;
+      } else uniforms.uToSphere.value = 1;
+      uniforms.uT.value = reduced ? 1 : 0;
+      current = next;
+    };
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
@@ -186,8 +243,22 @@ export default function TeacherOrb({
       uniforms.uSwirl.value = s.swirl;
       uniforms.uExcite.value = s.excite;
       uniforms.uBreath.value = Math.sin(t * 1.3) * 0.025;
-      s.rotY += dt * (0.12 + s.swirl * 0.2);
+
+      const want = presence.shape ?? null;
+      if (want !== current) morphTo(want);
+      uniforms.uT.value = Math.min(1, uniforms.uT.value + dt / 1.2);
+      s.shaped += ((current ? 1 : 0) - s.shaped) * Math.min(1, dt * 3);
+
+      // a drawing faces you; a ball turns
+      s.rotY += dt * (0.12 + s.swirl * 0.2) * (1 - s.shaped);
+      if (s.shaped > 0.01) {
+        const face = Math.round(s.rotY / (Math.PI * 2)) * Math.PI * 2;
+        s.rotY += (face - s.rotY) * Math.min(1, dt * 4) * s.shaped;
+      }
       group.rotation.y = s.rotY;
+      // squash and stretch with the voice, and a little pop when a shape lands
+      const pop = current && !reduced ? Math.sin(Math.min(1, uniforms.uT.value) * Math.PI) * 0.07 : 0;
+      group.scale.set(1 - s.speak * 0.03 + pop, 1 + s.speak * 0.05 + pop, 1);
       group.rotation.x = -s.lookY * 0.25;
       group.position.x = s.lookX * 0.06;
 
@@ -211,7 +282,7 @@ export default function TeacherOrb({
           if (blinkT > 0.16) { blinkT = -1; blinkAt = now + 2200 + Math.random() * 3800; sy = 1; }
         }
         const squint = 1 - s.speak * 0.18;
-        eyeRef.current.style.transform = `translate(${s.lookX * 16}%, ${s.lookY * 14}%)`;
+        eyeRef.current.style.transform = `translate(${s.lookX * 16}%, ${s.lookY * 14}%) scale(${(1 - s.shaped * 0.18).toFixed(3)})`;
         eyeRef.current.style.setProperty("--sy", String(Math.max(0.08, sy * squint)));
       }
       if (mouthRef.current) {
