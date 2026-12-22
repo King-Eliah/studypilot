@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Board, { type BoardHandle } from "./Board";
-import TeacherOrb, { createPresence } from "./TeacherOrb";
+import { createPresence } from "./TeacherOrb";
+import Teacher from "./Teacher";
 import { howToStudy } from "@/lesson/howToStudy";
 import { parseNarration } from "@/lesson/script";
 import { listVoices, pickVoice, speakSentence, stopSpeech } from "@/lesson/narrator";
@@ -14,7 +15,8 @@ import { getLesson, LEVELS, readProfile, writeProfile, type SavedLesson } from "
 import type { Learner, Lesson, Level } from "@/lesson/types";
 
 type Phase = "setup" | "playing" | "paused" | "quiz" | "done";
-const HOME = { x: 1440, y: 753 };
+// where the chalk lives between strokes: Sage's hand, as she stands in the corner
+const HOME = { x: 1442, y: 794 };
 const STORE = "studypilot.learner";
 
 type Source =
@@ -403,16 +405,12 @@ function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () =
 
       <div className="relative z-10 w-full" style={{ maxWidth: "var(--stage-w)" }}>
         <Board ref={board} presence={presence} home={HOME} rate={rate} onIdle={() => (boardBusy.current = false)}>
-          {/* the teacher sits in the corner during the lesson, and steps forward to greet you */}
+          {/* Sage stands in the corner during the lesson, and steps forward to greet you */}
           <div
-            className="absolute transition-all duration-1000 ease-[cubic-bezier(.2,.8,.2,1)]"
-            style={
-              lessonOn
-                ? { right: "2.5%", bottom: "3%", width: "15%", aspectRatio: "1" }
-                : { right: "9%", bottom: "17%", width: "34%", aspectRatio: "1" }
-            }
+            className="absolute bottom-0 transition-all duration-1000 ease-[cubic-bezier(.2,.8,.2,1)]"
+            style={lessonOn ? { right: "1%", height: "46%", aspectRatio: "320 / 440" } : { right: "6%", height: "80%", aspectRatio: "320 / 440" }}
           >
-            <TeacherOrb presence={presence} className="h-full w-full" />
+            <Teacher presence={presence} greet={phase === "setup"} className="h-full w-full" />
           </div>
 
           {phase === "setup" && intro(start)}
