@@ -24,6 +24,7 @@ export function howToStudy(learner: Learner): Lesson {
     scenes: [
       {
         id: "hello",
+        shape: "bulb",
         chapter: "Hello",
         narration: intro,
         cues: {
@@ -47,6 +48,7 @@ export function howToStudy(learner: Learner): Lesson {
       },
       {
         id: "forgetting",
+        shape: "question",
         chapter: "Your brain forgets",
         narration:
           "Here's something nobody tells you. {axes}Imagine this is how much you remember, {curve}and this is what happens after a lesson. {drop}Within a few days, most of it is gone. {name}Scientists call this the forgetting curve. {q}So the real question isn't how to learn something once. It's how to make it stay.",
@@ -70,6 +72,7 @@ export function howToStudy(learner: Learner): Lesson {
       },
       {
         id: "trap",
+        shape: "magnifier",
         chapter: "The trap",
         narration:
           "{list}Most students study by rereading their notes and highlighting them. {bars}It feels like learning, because the page looks familiar. {week}But when researchers tested students a week later, {gap}rereading had barely helped. {illusion}This feeling is called the illusion of fluency. {cross}Familiar is not the same as remembered.",
@@ -102,6 +105,7 @@ export function howToStudy(learner: Learner): Lesson {
       },
       {
         id: "test",
+        shape: "target",
         chapter: "Test yourself",
         narration:
           "{title}The strongest method is simple. {book}Close the book, {pull}and try to pull the answer out of your own head. {hard}It feels harder, and that's the point. {strong}Every time you retrieve a memory, it gets stronger. {cite}In one famous study, students who tested themselves remembered far more a week later than students who just reread.",
@@ -133,6 +137,7 @@ export function howToStudy(learner: Learner): Lesson {
       },
       {
         id: "space",
+        shape: "calendar",
         chapter: "Space it out",
         narration:
           "{title}Method two: don't cram. {c1}Review a little, one day later. {c2}Then a few days after that. {c3}Then a week. {flat}Each review lifts the curve back up, and it falls more slowly every time. {plan}I'll schedule these reviews for you, so you never have to guess.",
@@ -169,6 +174,7 @@ export function howToStudy(learner: Learner): Lesson {
       },
       {
         id: "mix",
+        shape: "star",
         chapter: "Mix and explain",
         narration:
           "Two more tricks. {block}When you practise, don't do ten of the same problem in a row. {mix}Mix different types together. {mixed}It feels harder, but you learn to choose the right method. {why}And whenever you learn something, ask yourself why it's true. {explain}Putting it in your own words is how ideas connect.",
@@ -195,6 +201,7 @@ export function howToStudy(learner: Learner): Lesson {
       },
       {
         id: "plan",
+        shape: "clock",
         chapter: "Your plan",
         narration:
           "{title}So here's the plan. {l1}Test yourself instead of rereading. {l2}Space your reviews out. {l3}Mix it up, and ask why. {me}I'll build your schedule, and I'll make you think instead of handing you answers. {quiz}Now let's practise what we just learned. Three quick questions, from memory.",

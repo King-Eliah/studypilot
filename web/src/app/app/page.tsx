@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Corridor from "@/components/school/Corridor";
+import Home from "@/components/world/Home";
 
-export const metadata: Metadata = { title: "Your classes · StudyPilot" };
+export const metadata: Metadata = { title: "Your board · StudyPilot" };
 
 export default function Page() {
-  return <Corridor />;
+  return <Home />;
 }

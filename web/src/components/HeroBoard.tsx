@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import Board, { type BoardHandle } from "./Board";
-import { createPresence } from "./TeacherOrb";
-import Teacher from "./Teacher";
+import TeacherOrb, { createPresence } from "./TeacherOrb";
 import type { BoardAction } from "@/lesson/types";
 
 const HERO: BoardAction[] = [
@@ -31,9 +30,9 @@ export function HeroBoard() {
   }, []);
 
   return (
-    <Board ref={board} presence={presence} home={{ x: 1304, y: 740 }}>
-      <div className="absolute bottom-0" style={{ right: "5%", height: "70%", aspectRatio: "320 / 440" }}>
-        <Teacher presence={presence} className="h-full w-full" />
+    <Board ref={board} presence={presence} home={{ x: 1264, y: 350 }}>
+      <div className="absolute" style={{ right: "7%", top: "14%", width: "28%", aspectRatio: "1" }}>
+        <TeacherOrb presence={presence} className="h-full w-full" />
       </div>
     </Board>
   );

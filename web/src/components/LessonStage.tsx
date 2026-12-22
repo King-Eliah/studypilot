@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Board, { type BoardHandle } from "./Board";
-import { createPresence } from "./TeacherOrb";
-import Teacher from "./Teacher";
+import TeacherOrb, { createPresence } from "./TeacherOrb";
 import { classIdOf, getClass, writeLast } from "@/lesson/classes";
 import { howToStudy } from "@/lesson/howToStudy";
 import { parseNarration } from "@/lesson/script";
@@ -16,8 +15,7 @@ import { getLesson, LEVELS, readProfile, writeProfile, type SavedLesson } from "
 import type { Learner, Lesson, Level } from "@/lesson/types";
 
 type Phase = "setup" | "playing" | "paused" | "quiz" | "done";
-// where the chalk lives between strokes: Sage's hand, as she stands in the corner
-const HOME = { x: 1442, y: 794 };
+const HOME = { x: 1440, y: 753 };
 const STORE = "studypilot.learner";
 
 type Source =
@@ -283,6 +281,10 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
           if (token.current !== t) return;
           const start = lesson.scenes[i].start;
           if (start?.length) { boardBusy.current = true; board.current?.run(start); }
+          // Sage turns into the chapter's drawing for a moment, then back into herself
+          const shape = lesson.scenes[i].shape;
+          presence.shape = shape ?? null;
+          if (shape) setTimeout(() => { if (token.current === t && presence.shape === shape) presence.shape = null; }, 4200);
         }
         // fetch the rest of the lesson ahead of time, starting here
         const sv = sageRef.current;
@@ -422,14 +424,14 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
         </div>
       </header>
 
-      <div className="relative z-10 w-full" style={{ maxWidth: "var(--stage-w)" }}>
+      <div className="zoom-arrive relative z-10 w-full" style={{ maxWidth: "var(--stage-w)" }}>
         <Board ref={board} presence={presence} home={HOME} rate={rate} onIdle={() => (boardBusy.current = false)}>
-          {/* Sage stands in the corner during the lesson, and steps forward to greet you */}
+          {/* Sage sits in the corner during the lesson, and comes forward to greet you */}
           <div
-            className="absolute bottom-0 transition-all duration-1000 ease-[cubic-bezier(.2,.8,.2,1)]"
-            style={lessonOn ? { right: "1%", height: "46%", aspectRatio: "320 / 440" } : { right: "6%", height: "80%", aspectRatio: "320 / 440" }}
+            className="absolute transition-all duration-1000 ease-[cubic-bezier(.2,.8,.2,1)]"
+            style={lessonOn ? { right: "2.5%", bottom: "3%", width: "15%", aspectRatio: "1" } : { right: "9%", bottom: "17%", width: "34%", aspectRatio: "1" }}
           >
-            <Teacher presence={presence} greet={phase === "setup"} className="h-full w-full" />
+            <TeacherOrb presence={presence} className="h-full w-full" />
           </div>
 
           {phase === "setup" && intro(start)}
@@ -440,6 +442,7 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
               presence={presence}
               onDone={(r) => {
                 setResult(r);
+                presence.shape = r.score * 2 >= r.of ? "star" : "heart";
                 try { localStorage.setItem(`studypilot.result.${lesson.id}`, JSON.stringify({ ...r, at: Date.now() })); } catch {}
                 setPhase("done");
               }}
@@ -631,6 +634,7 @@ function Quiz({
 
   useEffect(() => {
     presence.mode = "speaking";
+    presence.shape = "question";
     say(q.q, q.q.split(/\s+/), () => {}).then(() => (presence.mode = "listening"));
   }, [i, q, say, presence]);
 
@@ -638,6 +642,7 @@ function Quiz({
     const a = answer.toLowerCase();
     const hit = q.keywords.some((k) => a.includes(k));
     setChecked(hit);
+    presence.shape = hit ? "star" : null;
     const line = hit ? "Yes, that's it." : "Good try. Here's the full answer.";
     presence.mode = "speaking";
     say(line, line.split(/\s+/), () => {}).then(() => (presence.mode = "idle"));

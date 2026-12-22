@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Teacher from "../Teacher";
-import { createPresence } from "../TeacherOrb";
+import TeacherOrb, { createPresence } from "../TeacherOrb";
 import type { Job } from "./useLessonWriter";
 
 /** While Sage reads slides or writes a lesson: she stands by, chalk at the ready. */
@@ -10,7 +9,8 @@ export default function JobOverlay({ job, onClose }: { job: Job; onClose: () => 
   const presence = useMemo(() => createPresence(), []);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    presence.mode = job.step === "error" ? "idle" : "listening";
+    presence.mode = job.step === "error" ? "idle" : job.step === "writing" ? "drawing" : "listening";
+    presence.shape = job.step === "reading" ? "book" : job.step === "writing" ? "bulb" : null;
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
   }, [job.step, presence]);
@@ -18,8 +18,8 @@ export default function JobOverlay({ job, onClose }: { job: Job; onClose: () => 
   return (
     <div role="dialog" aria-modal="true" aria-live="polite" className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(10,16,14,.9)] px-6 text-chalk backdrop-blur-sm">
       <div className="flex w-full max-w-[860px] flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
-        <div className="h-[min(320px,42vh)] shrink-0" style={{ aspectRatio: "320 / 440" }}>
-          <Teacher presence={presence} className="h-full w-full" />
+        <div className="aspect-square w-[min(300px,60vw)] shrink-0">
+          <TeacherOrb presence={presence} className="h-full w-full" />
         </div>
         <div className="min-w-0">
           {job.step === "reading" && (

@@ -1,3 +1,4 @@
+import type { Doodle } from "./doodles";
 // A lesson is a list of scenes. Each scene has narration with {cue} markers placed before the word
 // where the board should act, and a map from cue name to the board actions to run at that moment.
 // The board uses a 1600 x 900 coordinate space. Keep the bottom-right corner (x > 1280, y > 600)
@@ -27,6 +28,8 @@ export type Scene = {
   /** Actions run when the scene starts, before the first word. */
   start?: BoardAction[];
   cues: Record<string, BoardAction[]>;
+  /** A drawing Sage turns into while the chapter opens. */
+  shape?: Doodle;
 };
 
 export type Level = "child" | "teen" | "adult";

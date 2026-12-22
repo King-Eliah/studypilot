@@ -266,10 +266,11 @@ export default function TeacherOrb({
       if (wrap.current && !reduced) {
         const lean = s.reach;
         const bob = Math.sin(t * 9) * s.speak * 1.2;
-        const tx = s.lookX * 9 * lean;
-        const ty = s.lookY * 5 * lean - bob;
-        const rot = s.lookX * 7 * lean - s.tilt * 9;
-        const sc = 1 + lean * 0.07 + s.speak * 0.025;
+        // as a drawing she grows and steps out a little, so you can see what she's become
+        const tx = s.lookX * 9 * lean - s.shaped * 10;
+        const ty = s.lookY * 5 * lean - bob - s.shaped * 10;
+        const rot = (s.lookX * 7 * lean - s.tilt * 9) * (1 - s.shaped);
+        const sc = 1 + lean * 0.07 + s.speak * 0.025 + s.shaped * 0.22;
         wrap.current.style.transform = `translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
       }
 
@@ -282,7 +283,8 @@ export default function TeacherOrb({
           if (blinkT > 0.16) { blinkT = -1; blinkAt = now + 2200 + Math.random() * 3800; sy = 1; }
         }
         const squint = 1 - s.speak * 0.18;
-        eyeRef.current.style.transform = `translate(${s.lookX * 16}%, ${s.lookY * 14}%) scale(${(1 - s.shaped * 0.18).toFixed(3)})`;
+        const follow = 1 - s.shaped * 0.75; // as a drawing, her eyes stay on the drawing
+        eyeRef.current.style.transform = `translate(${(s.lookX * 16 * follow).toFixed(2)}%, ${(s.lookY * 14 * follow).toFixed(2)}%) scale(${(1 - s.shaped * 0.18).toFixed(3)})`;
         eyeRef.current.style.setProperty("--sy", String(Math.max(0.08, sy * squint)));
       }
       if (mouthRef.current) {

@@ -440,6 +440,7 @@ export function layoutLesson(bp: LessonBlueprint, opts: { id: string; level: Lev
       chapter: sc.chapter,
       narration,
       start,
+      shape: sc.doodle ?? undefined,
       cues,
     };
   });
