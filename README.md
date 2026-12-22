@@ -18,11 +18,24 @@ Built for the [hackathon name] education track.
 | [03 — Architecture](docs/03-architecture.md) | Tech stack, video pipeline, data model, AI design |
 | [04 — Plan](docs/04-plan.md) | Day-by-day schedule from 22 Dec to submission |
 
-## Tech stack (planned)
-Next.js + TypeScript · Tailwind + shadcn/ui · Supabase · Claude API · Remotion (in-browser lesson videos) · ts-fsrs (spaced repetition)
+## Tech stack
+| Part | Built with |
+|---|---|
+| App | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 (in `web/`) |
+| Sage, the teacher | three.js particle shader |
+| The chalkboard | SVG, GSAP, rough.js |
+| Sage's voice | ElevenLabs (when a key with credits is set), else Kokoro `af_heart` (local, free), else the browser voice |
+| AI brain (next) | Claude API: Socratic tutor, lesson scripts, quiz grading |
+| Coming next | Supabase (accounts, progress), ts-fsrs (spaced reviews) |
 
 ## Getting started
-_Coming once the app is scaffolded (see plan, Wed 23 Dec)._
+```bash
+cd web
+npm install --include=dev        # include dev tools even if NODE_ENV=production is set globally
+cp .env.example .env.local       # then add your keys (all optional)
+npm run dev                      # http://localhost:3000/lesson
+```
+Keys go in `web/.env.local`, which is never committed.
 
 ## Team
 - _Name_: Frontend / UI

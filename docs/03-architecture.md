@@ -2,10 +2,23 @@
 
 Goal: **ship a polished demo fast** with a small team. Pick boring, well-documented tools.
 
-## Stack (proposed)
+## Stack (in use)
 
 | Layer | Choice | Why |
 |---|---|---|
+| Frontend + backend | **Next.js 16 (App Router) + TypeScript**, in `web/` | One repo, API routes built in, easy deploy |
+| Styling | **Tailwind CSS 4** + a small set of design tokens in `globals.css` | Fast, consistent |
+| The teacher (Sage) | **three.js** particle shader (a sphere of "chalk dust" with eyes) | Same idea as Sentinel's orb: a living presence that reacts to the voice |
+| The board | **SVG + GSAP + rough.js**: chalk strokes, handwriting reveal, a flying chalk nib, falling dust | Lessons are *drawn live in time with the narration*, not pre-rendered video |
+| Sage's voice | **ElevenLabs** (with character timestamps) when a key with credits is set; otherwise **Kokoro `af_heart`** (Sentinel's local engine, free); browser speech as last resort | Human-sounding voice; exact word timing keeps the board in sync |
+| AI brain (tutor, lesson scripts, quizzes, grading) | **Claude API** via `@anthropic-ai/sdk` | Socratic tutoring + structured outputs (next phase) |
+| Spaced repetition | **`ts-fsrs`** | Open-source FSRS scheduler (next phase) |
+| Auth + DB | **Supabase** (next phase; `localStorage` until then) | Free tier; auth + Postgres |
+| Hosting | Vercel | Free tier, deploys from GitHub |
+
+> Change from the first plan: we dropped Remotion. A "guide video" is a lesson script (narration + timed board actions) played live by our own board engine, so it can be personalised per student and interrupted with questions.
+
+---|---|---|
 | Frontend + backend | **Next.js (App Router) + TypeScript** | One repo, API routes built in, easy deploy |
 | UI | Tailwind CSS + shadcn/ui | Fast, good-looking defaults |
 | Auth + DB + storage | **Supabase** (Postgres, Auth, Storage) | Free tier; auth and file uploads out of the box |
