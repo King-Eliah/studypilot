@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import Board, { type BoardHandle } from "./Board";
-import TeacherOrb, { createPresence } from "./TeacherOrb";
+import { createPresence } from "./TeacherOrb";
+import Teacher from "./Teacher";
 import type { BoardAction } from "@/lesson/types";
 
 const HERO: BoardAction[] = [
   { kind: "write", text: "Learn how", x: 110, y: 370, size: 172, font: "title" },
   { kind: "write", text: "to learn.", x: 110, y: 560, size: 172, font: "title" },
   { kind: "path", d: "M 116 606 C 330 624, 560 600, 830 614", ink: "yellow", width: 9 },
-  { kind: "write", text: "A teacher who draws, talks, and makes you think.", x: 116, y: 730, size: 50, ink: "blue" },
+  { kind: "write", text: "A teacher who draws, talks,", x: 116, y: 715, size: 54, ink: "blue" },
+  { kind: "write", text: "and makes you think.", x: 116, y: 785, size: 54, ink: "blue" },
 ];
 
 /** The hero: Sage writes the headline in chalk when the page opens. */
@@ -29,9 +31,9 @@ export function HeroBoard() {
   }, []);
 
   return (
-    <Board ref={board} presence={presence} home={{ x: 1264, y: 350 }}>
-      <div className="absolute" style={{ right: "7%", top: "14%", width: "28%", aspectRatio: "1" }}>
-        <TeacherOrb presence={presence} className="h-full w-full" />
+    <Board ref={board} presence={presence} home={{ x: 1304, y: 740 }}>
+      <div className="absolute bottom-0" style={{ right: "5%", height: "70%", aspectRatio: "320 / 440" }}>
+        <Teacher presence={presence} className="h-full w-full" />
       </div>
     </Board>
   );
