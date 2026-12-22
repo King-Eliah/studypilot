@@ -424,13 +424,22 @@ export function layoutLesson(bp: LessonBlueprint, opts: { id: string; level: Lev
   const k = SCALE[opts.level];
   const scenes: Scene[] = bp.scenes.slice(0, 9).map((sc, si) => {
     const laid = layoutBlock(sc.block, k, opts.images ?? {}, sc.block.type === "compare" || sc.block.type === "slide" ? undefined : sc.doodle);
+    let narration = normaliseNarration(sc.narration, laid.elements.length);
+    let start = laid.start;
+    // a chapter that opens on a title shouldn't leave the board blank while Sage reads the first
+    // sentence: draw the title straight away and move the remaining cues down by one
+    if (!start.length && laid.elements.length > 1 && !narration.startsWith("{0}")) {
+      start = laid.elements[0];
+      laid.elements = laid.elements.slice(1);
+      narration = narration.replace("{0}", "").replace(/\{(\d+)\}/g, (_, n: string) => `{${Number(n) - 1}}`).replace(/\s{2,}/g, " ");
+    }
     const cues: Record<string, BoardAction[]> = {};
     laid.elements.forEach((el, i) => (cues[String(i)] = el));
     return {
       id: `s${si}`,
       chapter: sc.chapter,
-      narration: normaliseNarration(sc.narration, laid.elements.length),
-      start: laid.start,
+      narration,
+      start,
       cues,
     };
   });
