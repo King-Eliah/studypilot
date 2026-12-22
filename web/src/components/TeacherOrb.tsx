@@ -12,6 +12,7 @@ export type Presence = {
   mode: "idle" | "speaking" | "drawing" | "listening";
   speak: number; // 0..1, kicks up on each word and decays
   look: { x: number; y: number }; // -1..1, where the eyes look
+  reach?: number; // 1 while her chalk is out on the board, so she leans toward it
 };
 
 export function createPresence(): Presence {
@@ -163,7 +164,7 @@ export default function TeacherOrb({
     let blinkAt = performance.now() + 1500;
     let blinkT = -1;
 
-    const s = { speak: 0, swirl: 0, excite: 0, lookX: 0, lookY: 0, rotY: 0 };
+    const s = { speak: 0, swirl: 0, excite: 0, lookX: 0, lookY: 0, rotY: 0, reach: 0, tilt: 0 };
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
@@ -177,6 +178,8 @@ export default function TeacherOrb({
       s.excite += ((presence.mode === "idle" ? 0 : 1) - s.excite) * Math.min(1, dt * 2);
       s.lookX += (presence.look.x - s.lookX) * Math.min(1, dt * 5);
       s.lookY += (presence.look.y - s.lookY) * Math.min(1, dt * 5);
+      s.reach += ((presence.reach ?? 0) - s.reach) * Math.min(1, dt * 3);
+      s.tilt += ((presence.mode === "listening" ? 1 : 0) - s.tilt) * Math.min(1, dt * 3);
 
       uniforms.uTime.value = reduced ? t * 0.3 : t;
       uniforms.uSpeak.value = reduced ? s.speak * 0.3 : s.speak;
@@ -187,6 +190,17 @@ export default function TeacherOrb({
       group.rotation.y = s.rotY;
       group.rotation.x = -s.lookY * 0.25;
       group.position.x = s.lookX * 0.06;
+
+      // body language: lean toward the chalk while it draws, tilt the head while waiting for an answer
+      if (wrap.current && !reduced) {
+        const lean = s.reach;
+        const bob = Math.sin(t * 9) * s.speak * 1.2;
+        const tx = s.lookX * 9 * lean;
+        const ty = s.lookY * 5 * lean - bob;
+        const rot = s.lookX * 7 * lean - s.tilt * 9;
+        const sc = 1 + lean * 0.07 + s.speak * 0.025;
+        wrap.current.style.transform = `translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      }
 
       if (eyeRef.current) {
         if (now > blinkAt && blinkT < 0) blinkT = 0;

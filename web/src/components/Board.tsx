@@ -119,6 +119,7 @@ export default function Board({
       // eyes follow the nib, relative to where the teacher sits
       p.look.x = Math.max(-1, Math.min(1, (n.x - home.x) / 700));
       p.look.y = Math.max(-1, Math.min(1, (n.y - home.y) / 500));
+      p.reach = n.visible ? 1 : 0;
     }
   }, [home.x, home.y]);
 
