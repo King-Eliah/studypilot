@@ -27,7 +27,7 @@ So Sage teaches instead of answering. The first lesson is *how to study*, built 
 - **Sage** is a three.js particle shader: a sphere of chalk dust with eyes that follow the chalk as it draws and move with her voice.
 - **The board** is SVG. Strokes are roughened with rough.js and masked with a grain texture so they read as chalk; GSAP drives a chalk nib that writes each line in time with the narration.
 - **Lessons are blueprints.** Claude never picks pixel positions. It fills a typed schema (Zod, enforced with structured outputs) of scenes, each with narration and one board block: points, steps, compare, cycle, term, bars, equation, timeline or slide, plus an optional chalk doodle. A layout engine (`web/src/lesson/blueprint.ts`) turns that into board actions, keeps the teacher's corner clear, and fixes any missing cue markers, so a generated lesson can't stall or overlap.
-- **Voice:** ElevenLabs when a key with credits is set; otherwise Kokoro-82M (`af_heart`), an open-source voice running locally in a worker thread; otherwise the browser's voice. Clips are cached on disk, and built-in lessons can be pre-voiced with `/api/tts/warm`.
+- **Voice:** ElevenLabs when a key with credits is set; otherwise Kokoro-82M (`af_heart`), an open-source voice running locally in two background processes; otherwise the browser's voice. Clips are cached on disk. Built-in lessons can be pre-voiced with `/api/tts/warm`, and a lesson Claude writes starts being voiced on the server while the learner reads its intro.
 - **Privacy:** slides are read in the browser and only sent when you ask Sage to teach them. Lessons Sage writes for you are kept in your browser (IndexedDB), with no account needed.
 
 ## AI tools used (disclosure)

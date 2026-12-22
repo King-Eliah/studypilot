@@ -15,6 +15,7 @@
 - Lesson blueprints + layout engine: Claude fills a typed schema, the app does the layout (`web/src/lesson/blueprint.ts`)
 - Slides: PDF and .pptx read in the browser (text, pictures, speaker notes), sent to Claude with the learner's level (`/api/lesson`)
 - Chalk doodles library; slides taped to the board; any lesson plays at `/lesson/<id>`
+- Voice: Kokoro now runs as two processes (about twice the speed on this 4-core laptop; onnxruntime can't load twice in one process, and more threads didn't help). The player waits for Sage's own voice ("Sage is thinking") instead of switching to the browser voice, queues the whole lesson in order, drops stale requests on chapter jumps, and the server voices a new lesson as soon as Claude writes it
 
 **Blocked**
 - ElevenLabs: Sentinel's account has 0 credits. Add a key with credits to `web/.env.local` to switch Sage to ElevenLabs.

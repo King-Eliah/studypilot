@@ -37,26 +37,40 @@ function setDown(reason: string) {
   downListeners.forEach((cb) => cb(reason));
 }
 
-// ElevenLabs limits how many requests run at once, so ask for at most two clips at a time.
+// Ask for at most two clips at a time (ElevenLabs limits concurrency; Kokoro runs two processes).
+// Prefetched clips wait in line; the one Sage needs right now can jump the queue.
 let active = 0;
-const waiting: (() => void)[] = [];
-async function slot<T>(fn: () => Promise<T>): Promise<T> {
-  if (active >= 2) await new Promise<void>((r) => waiting.push(r));
+const waiting: { key: string; go: (run: boolean) => void }[] = [];
+async function slot<T>(key: string, fn: () => Promise<T>): Promise<T | null> {
+  if (active >= 2) {
+    const run = await new Promise<boolean>((go) => waiting.push({ key, go }));
+    if (!run) return null; // dropped from the queue before it started
+  }
   active++;
   try {
     return await fn();
   } finally {
     active--;
-    waiting.shift()?.();
+    waiting.shift()?.go(true);
   }
 }
+function bump(key: string) {
+  const i = waiting.findIndex((w) => w.key === key);
+  if (i > 0) waiting.unshift(...waiting.splice(i, 1));
+}
+/** Forget clips that were queued but not started (the learner changed lesson or jumped ahead). */
+export function dropQueued() {
+  waiting.splice(0).forEach((w) => w.go(false));
+}
 
-export function loadClip(text: string, voice: string, previous?: string, next?: string): Promise<Clip | null> {
+/** A clip of Sage saying `text`. `now` moves it to the front of the queue (she needs it next). */
+export function loadClip(text: string, voice: string, previous?: string, next?: string, now = false): Promise<Clip | null> {
   if (down) return Promise.resolve(null);
   const key = [voice, text, previous ?? "", next ?? ""].join("|");
   let p = clips.get(key);
+  if (p && now) bump(key);
   if (!p) {
-    p = slot(() =>
+    p = slot(key, () =>
       down
         ? Promise.resolve(null as unknown as Response)
         : fetch("/api/tts", {

@@ -7,7 +7,7 @@ import TeacherOrb, { createPresence } from "./TeacherOrb";
 import { howToStudy } from "@/lesson/howToStudy";
 import { parseNarration } from "@/lesson/script";
 import { listVoices, pickVoice, speakSentence, stopSpeech } from "@/lesson/narrator";
-import { loadClip, onVoiceDown, playClip, unlockAudio, voiceStatus } from "@/lesson/sageVoice";
+import { dropQueued, loadClip, onVoiceDown, playClip, unlockAudio, voiceStatus } from "@/lesson/sageVoice";
 import { layoutLesson, type LessonBlueprint } from "@/lesson/blueprint";
 import { topicById, type Topic } from "@/lesson/topics";
 import { getLesson, LEVELS, readProfile, writeProfile, type SavedLesson } from "@/lesson/store";
@@ -142,6 +142,7 @@ function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () =
   const [voiceId, setVoiceId] = useState<string | null>(null);
   const [sage, setSage] = useState<{ enabled: boolean; voices: string[]; voice: string }>({ enabled: false, voices: [], voice: "" });
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
   useEffect(() => onVoiceDown((reason) => { setVoiceNote(reason); setSage((s) => ({ ...s, enabled: false })); }), []);
 
   const token = useRef(0);
@@ -197,8 +198,13 @@ function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () =
         let aborted = false;
         cancelSpeech.current = () => { aborted = true; };
         presence.mode = "listening";
-        const timeout = new Promise<null>((r) => setTimeout(() => r(null), 15000));
-        Promise.race([loadClip(text, sv.voice, previous, next), timeout]).then((clip) => {
+        // Sage waits for her own voice rather than switching to the browser's mid-lesson; after a
+        // moment the captions say she's thinking. Only a minute of silence falls back.
+        const slow = setTimeout(() => setThinking(true), 1200);
+        const timeout = new Promise<null>((r) => setTimeout(() => r(null), 60000));
+        Promise.race([loadClip(text, sv.voice, previous, next, true), timeout]).then((clip) => {
+          clearTimeout(slow);
+          setThinking(false);
           if (aborted) return;
           presence.mode = "speaking";
           if (!clip) return browserVoice();
@@ -264,8 +270,12 @@ function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () =
           const start = lesson.scenes[i].start;
           if (start?.length) { boardBusy.current = true; board.current?.run(start); }
         }
-        // fetch this scene's clips (and the next scene's first) ahead of time
+        // fetch the rest of the lesson ahead of time, starting here
         const sv = sageRef.current;
+        if (sv.enabled && i === si) {
+          dropQueued();
+          for (const q of parsed.slice(i)) q.sentences.forEach((S, s) => void loadClip(S.text, sv.voice, q.sentences[s - 1]?.text, q.sentences[s + 1]?.text));
+        }
         if (sv.enabled) {
           p.sentences.forEach((S, s) => void loadClip(S.text, sv.voice, p.sentences[s - 1]?.text, p.sentences[s + 1]?.text));
           const nx = parsed[i + 1]?.sentences;
@@ -318,8 +328,9 @@ function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () =
     const t = setTimeout(() => {
       const sv = sageRef.current;
       if (!sv.enabled) return;
-      const p0 = parsed[0];
-      p0?.sentences.forEach((S, i) => void loadClip(S.text, sv.voice, p0.sentences[i - 1]?.text, p0.sentences[i + 1]?.text));
+      // the whole lesson, in the order she'll say it (and nothing left over from another lesson)
+      dropQueued();
+      for (const p of parsed) p.sentences.forEach((S, i) => void loadClip(S.text, sv.voice, p.sentences[i - 1]?.text, p.sentences[i + 1]?.text));
     }, 700);
     return () => clearTimeout(t);
   }, [phase, parsed, sage]);
@@ -439,9 +450,13 @@ function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () =
                 </span>
               );
             })}
+            {thinking && phase === "playing" && (
+              <span className="thinking whitespace-nowrap font-hand text-base text-chalk-yellow/80" role="status">Sage is thinking</span>
+            )}
           </p>
         )}
       </div>
+      <style>{`.thinking::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}`}</style>
 
       {voiceNote && lessonOn && (
         <p className="relative z-10 -mt-2 mb-1 text-sm text-chalk-dim" role="status">{voiceNote} Using this browser&apos;s voice for now.</p>

@@ -5,7 +5,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { LessonBlueprint } from "@/lesson/blueprint";
+import { after } from "next/server";
+import { LessonBlueprint, layoutLesson } from "@/lesson/blueprint";
+import { lessonLines, voiceLines } from "@/lib/warm";
 
 const Body = z.object({
   level: z.enum(["child", "teen", "adult"]),
@@ -102,6 +104,8 @@ export async function POST(req: Request) {
     if (bp.scenes.length < 2 || bp.quiz.length < 1) {
       return Response.json({ error: "Sage's lesson came out too short. Try again." }, { status: 502 });
     }
+    // start voicing the lesson now, while the learner reads the intro card
+    after(() => voiceLines(lessonLines(layoutLesson(bp, { id: "new", level: body.level }))).catch(() => {}));
     return Response.json({ blueprint: bp, model: msg.model, usage: msg.usage });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return Response.json({ error: "Sage is busy right now. Try again in a minute." }, { status: 429 });

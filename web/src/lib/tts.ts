@@ -61,6 +61,8 @@ export async function voiceInfo() {
   return { enabled: true, engine: e, voices: VOICES[e], voice: DEFAULT[e] };
 }
 
+const making = new Map<string, Promise<string>>();
+
 export type Body = { text?: string; voice?: string; previous?: string; next?: string };
 
 /** One sentence of speech as JSON { text, engine, voice, mime, audio (base64), starts[] }, from cache when possible. */
@@ -112,9 +114,15 @@ export async function synthesize(body: Body): Promise<Response> {
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, "usage.json"), JSON.stringify({ chars: (await readUsage()) + text.length }));
   } else {
+    // the same sentence may be asked for twice at once (a warm-up and the player): make it once
+    let job = making.get(hash);
+    if (!job) {
+      job = kokoroSpeak(text, voice).then((k) => JSON.stringify({ text, engine: e, voice, ...k }));
+      making.set(hash, job);
+      job.finally(() => making.delete(hash)).catch(() => {});
+    }
     try {
-      const k = await kokoroSpeak(text, voice);
-      out = JSON.stringify({ text, engine: e, voice, ...k });
+      out = await job;
     } catch (err) {
       return Response.json({ error: "The local voice engine couldn't start.", detail: String(err).slice(0, 300) }, { status: 503 });
     }
