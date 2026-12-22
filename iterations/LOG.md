@@ -37,3 +37,28 @@ Changes:
 
 **Still below 8, and why:** Sage's presence (7): in the lesson it's small, and it has no visible mouth or gestures. Motion (7): only judged from stills. The voice is Kokoro, which is good but not ElevenLabs-level, and on this laptop it's slower than real time, so lessons must be pre-voiced.
 **Next round:** let Sage come forward and gesture at the board on key moments; record a short video of the lesson to judge motion; a mouth or "speaking" glow tied to the voice level.
+
+## Round 3: any topic, any age, your slides
+User ask: "make the UI peak … upload slides … teach anyone from a child to an adult … some basic topics."
+
+Changes:
+- **Library page (`/learn`).** Sage writes "What shall we learn?" on a board; a chalk-line input for any topic with suggestions per age; a kid / teen / adult switch; a shelf of lessons as mini slates whose chalk drawings redraw on hover; uploaded slides go on a sheet of lined paper taped beside the shelf (the one warm object in the room, so your own material stands out).
+- **Lessons as blueprints.** Claude fills a typed schema (scenes, narration with cue markers, one board block each, optional doodle, quiz). A layout engine places everything, keeps the teacher's corner clear, centres short content and repairs missing cues.
+- **Four new lessons, each written three times** (water cycle, fractions, the heart, compound interest). Numbers computed, not remembered.
+- **Slides.** PDF pages rendered with pdf.js; .pptx read with JSZip (text, biggest picture, speaker notes). Slides are taped to the board during the lesson.
+- **Lesson player** now plays any lesson at `/lesson/<id>`, with an intro card, an age switch for shelf lessons and a slower voice for kids.
+
+| Line | Round 2 | Round 3 | Notes |
+|---|---|---|---|
+| Wow on first sight | 8 | 8 | The library board with Sage and the taped paper reads as one room |
+| Teacher presence | 7 | 7 | Unchanged |
+| Board craft | 8 | 8 | Generated layouts look hand-placed; doodles add life. Some boards still have empty lower halves |
+| Sync | 8 | 6 | Lessons that aren't pre-voiced wait 7–10 s per sentence for Kokoro |
+| Clarity | 8 | 8 | |
+| Type and color | 8 | 8 | |
+| Motion | 7 | 7 | Still judged from stills |
+| Landing | 8 | 8 | New "the same idea, for a kid or a grown-up" section shows one sentence at three levels |
+| Range (new) | – | 8 | 5 lessons × 3 ages, any topic, PDF and PowerPoint |
+
+**Still below 8, and why:** Sync (6): Kokoro on this CPU is slower than speech, so new lessons stall between sentences until pre-voiced. Generated lessons couldn't be tested end to end: the Claude key copied from Sentinel is rejected (401). Teacher presence and motion unchanged from round 2.
+**Next round:** a valid Claude key and real generated lessons; a faster voice path (pre-voice during the writing screen, or Kokoro on WebGPU in the browser); then Sage stepping forward and gesturing.

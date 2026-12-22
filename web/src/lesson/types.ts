@@ -3,7 +3,7 @@
 // The board uses a 1600 x 900 coordinate space. Keep the bottom-right corner (x > 1280, y > 600)
 // clear: that is where the teacher sits.
 
-export type Ink = "white" | "yellow" | "pink" | "blue";
+export type Ink = "white" | "yellow" | "pink" | "blue" | "green";
 
 export type BoardAction =
   | {
@@ -16,7 +16,9 @@ export type BoardAction =
       font?: "hand" | "title";
       anchor?: "start" | "middle";
     }
-  | { kind: "path"; d: string; ink?: Ink; width?: number; opacity?: number; rough?: number; dur?: number };
+  | { kind: "path"; d: string; ink?: Ink; width?: number; opacity?: number; rough?: number; dur?: number }
+  /** A picture taped to the board (an uploaded slide). */
+  | { kind: "image"; href: string; x: number; y: number; w: number; h: number; tilt?: number };
 
 export type Scene = {
   id: string;
@@ -27,9 +29,13 @@ export type Scene = {
   cues: Record<string, BoardAction[]>;
 };
 
+export type Level = "child" | "teen" | "adult";
+
 export type Lesson = {
   id: string;
   title: string;
+  summary?: string;
+  level?: Level;
   scenes: Scene[];
   quiz: { q: string; answer: string; keywords: string[] }[];
 };

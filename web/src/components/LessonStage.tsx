@@ -1,31 +1,143 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Board, { type BoardHandle } from "./Board";
 import TeacherOrb, { createPresence } from "./TeacherOrb";
 import { howToStudy } from "@/lesson/howToStudy";
 import { parseNarration } from "@/lesson/script";
 import { listVoices, pickVoice, speakSentence, stopSpeech } from "@/lesson/narrator";
 import { loadClip, onVoiceDown, playClip, unlockAudio, voiceStatus } from "@/lesson/sageVoice";
-import type { Learner } from "@/lesson/types";
+import { layoutLesson, type LessonBlueprint } from "@/lesson/blueprint";
+import { topicById, type Topic } from "@/lesson/topics";
+import { getLesson, LEVELS, readProfile, writeProfile, type SavedLesson } from "@/lesson/store";
+import type { Learner, Lesson, Level } from "@/lesson/types";
 
 type Phase = "setup" | "playing" | "paused" | "quiz" | "done";
 const HOME = { x: 1440, y: 753 };
 const STORE = "studypilot.learner";
 
-export default function LessonStage() {
+type Source =
+  | { kind: "study" }
+  | { kind: "topic"; topic: Topic; levels: Record<Level, LessonBlueprint> }
+  | { kind: "mine"; saved: SavedLesson }
+  | { kind: "missing" };
+
+/** Loads the lesson with this id (Lesson 1, a built-in topic, or one Sage wrote) and plays it. */
+export default function LessonStage({ id }: { id: string }) {
+  const [source, setSource] = useState<Source | null>(null);
+  const [learner, setLearner] = useState<Learner>({ name: "", subject: "", examDate: null });
+  const [level, setLevel] = useState<Level>("teen");
+
+  useEffect(() => {
+    const profile = readProfile();
+    if (profile) setLevel(profile.level);
+    let alive = true;
+    (async () => {
+      if (id === "how-to-study") {
+        try {
+          const saved = localStorage.getItem(STORE);
+          if (saved) setLearner(JSON.parse(saved));
+          else if (profile?.name) setLearner((l) => ({ ...l, name: profile.name }));
+        } catch {}
+        return setSource({ kind: "study" });
+      }
+      const topic = topicById(id);
+      if (topic?.load) {
+        const levels = await topic.load();
+        if (alive) setSource({ kind: "topic", topic, levels });
+        return;
+      }
+      const saved = id.startsWith("mine-") ? await getLesson(id).catch(() => undefined) : undefined;
+      if (!alive) return;
+      if (saved) {
+        setLevel(saved.level);
+        setSource({ kind: "mine", saved });
+      } else setSource({ kind: "missing" });
+    })();
+    return () => { alive = false; };
+  }, [id]);
+
+  const lesson = useMemo<Lesson | null>(() => {
+    if (!source || source.kind === "missing") return null;
+    if (source.kind === "study") return howToStudy(learner);
+    if (source.kind === "topic") return layoutLesson(source.levels[level], { id, level });
+    return layoutLesson(source.saved.blueprint, { id, level: source.saved.level, images: source.saved.images });
+  }, [source, learner, level, id]);
+
+  useEffect(() => {
+    if (lesson) document.title = `${lesson.title} · StudyPilot`;
+  }, [lesson]);
+
+  if (!lesson) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+        <div className="w-full" style={{ maxWidth: "min(1100px, 94vw)" }}>
+          <Board>
+            {source?.kind === "missing" && (
+              <div className="absolute left-[6%] top-1/2 z-20 w-[56%] -translate-y-1/2">
+                <p className="font-hand text-[clamp(1rem,1.8vw,1.5rem)] text-chalk-blue">Hmm.</p>
+                <h1 className="font-chalk text-[clamp(2rem,4.4vw,3.8rem)] font-bold leading-tight">This lesson isn&apos;t on this device.</h1>
+                <p className="mt-2 max-w-[42ch] text-chalk-dim">Lessons Sage writes for you are kept in this browser. Pick another one, or ask Sage to write it again.</p>
+                <Link href="/learn" className="btn-chalk mt-5">Go to your lessons</Link>
+              </div>
+            )}
+          </Board>
+        </div>
+      </main>
+    );
+  }
+
+  const levelPicker = source?.kind === "topic" && (
+    <LevelPicker
+      value={level}
+      onChange={(l) => {
+        setLevel(l);
+        const p = readProfile();
+        writeProfile({ name: p?.name ?? "", level: l });
+      }}
+    />
+  );
+
+  return (
+    <Stage
+      key={id}
+      lesson={lesson}
+      eyebrow={source?.kind === "study" ? "Start here" : `For ${LEVELS.find((x) => x.id === lesson.level)?.label.toLowerCase() ?? "you"}s`}
+      intro={(start) =>
+        source?.kind === "study" ? (
+          <SetupCard
+            initial={learner}
+            onDraft={setLearner}
+            onStart={(l) => {
+              try { localStorage.setItem(STORE, JSON.stringify(l)); } catch {}
+              setLearner(l);
+              const p = readProfile();
+              if (l.name) writeProfile({ name: l.name, level: p?.level ?? "teen" });
+              setTimeout(start, 50);
+            }}
+          />
+        ) : (
+          <IntroCard lesson={lesson} onStart={start} picker={levelPicker} source={source?.kind === "mine" ? source.saved : null} />
+        )
+      }
+    />
+  );
+}
+
+function Stage({ lesson, intro, eyebrow }: { lesson: Lesson; intro: (start: () => void) => ReactNode; eyebrow: string }) {
   const presence = useMemo(() => createPresence(), []);
   const board = useRef<BoardHandle>(null);
   const [phase, setPhase] = useState<Phase>("setup");
-  const [learner, setLearner] = useState<Learner>({ name: "", subject: "", examDate: null });
-  const lesson = useMemo(() => howToStudy(learner), [learner]);
+  const [result, setResult] = useState<{ score: number; of: number } | null>(null);
   const parsed = useMemo(() => lesson.scenes.map((s) => parseNarration(s.narration)), [lesson]);
   const [scene, setScene] = useState(0);
   const [word, setWord] = useState(-1);
   const [muted, setMuted] = useState(false);
   const [captions, setCaptions] = useState(true);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState(lesson.level === "child" ? 0.92 : 1);
+  // kids get a slightly slower teacher; follow the age switch on the intro card
+  useEffect(() => setRate(lesson.level === "child" ? 0.92 : 1), [lesson.level]);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceId, setVoiceId] = useState<string | null>(null);
   const [sage, setSage] = useState<{ enabled: boolean; voices: string[]; voice: string }>({ enabled: false, voices: [], voice: "" });
@@ -40,12 +152,8 @@ export default function LessonStage() {
   const settings = useRef({ muted, rate, voiceId });
   settings.current = { muted, rate, voiceId };
 
-  // restore the learner and load voices
+  // load voices
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORE);
-      if (saved) setLearner(JSON.parse(saved));
-    } catch {}
     const load = () => setVoices(listVoices());
     load();
     voiceStatus().then((s) => {
@@ -162,6 +270,7 @@ export default function LessonStage() {
           p.sentences.forEach((S, s) => void loadClip(S.text, sv.voice, p.sentences[s - 1]?.text, p.sentences[s + 1]?.text));
           const nx = parsed[i + 1]?.sentences;
           if (nx?.length) void loadClip(nx[0].text, sv.voice, undefined, nx[1]?.text);
+          if (i === lesson.scenes.length - 1) lesson.quiz.forEach((q) => void loadClip(q.q, sv.voice));
         }
         for (let s = startS; s < p.sentences.length; s++) {
           if (token.current !== t) return;
@@ -197,26 +306,23 @@ export default function LessonStage() {
     [lesson, parsed, fire, say, presence],
   );
 
-  const start = async (l: Learner) => {
+  const start = async () => {
     unlockAudio();
-    try { localStorage.setItem(STORE, JSON.stringify(l)); } catch {}
-    setLearner(l);
     await document.fonts?.ready;
     fired.current.clear();
-    // let the lesson re-derive from the new learner before playing
-    setTimeout(() => playRef.current(0, 0, true), 50);
+    playRef.current(0, 0, true);
   };
-  // voice the personal sentences (name, subject, exam date) while the student is still typing
-  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prepare = useCallback((draft: Learner) => {
-    if (draftTimer.current) clearTimeout(draftTimer.current);
-    draftTimer.current = setTimeout(() => {
+  // voice the opening while the learner is still on the intro card (and as they type their name)
+  useEffect(() => {
+    if (phase !== "setup") return;
+    const t = setTimeout(() => {
       const sv = sageRef.current;
-      if (!sv.enabled || !draft.name.trim()) return;
-      const p0 = parseNarration(howToStudy(draft).scenes[0].narration);
-      p0.sentences.forEach((S, i) => void loadClip(S.text, sv.voice, p0.sentences[i - 1]?.text, p0.sentences[i + 1]?.text));
+      if (!sv.enabled) return;
+      const p0 = parsed[0];
+      p0?.sentences.forEach((S, i) => void loadClip(S.text, sv.voice, p0.sentences[i - 1]?.text, p0.sentences[i + 1]?.text));
     }, 700);
-  }, []);
+    return () => clearTimeout(t);
+  }, [phase, parsed, sage]);
 
   const playRef = useRef(playFrom);
   playRef.current = playFrom;
@@ -273,9 +379,9 @@ export default function LessonStage() {
 
       {/* top bar */}
       <header className="relative z-10 flex w-full items-center justify-between gap-4 py-4" style={{ maxWidth: "var(--stage-w)" }}>
-        <Link href="/" className="font-chalk text-2xl font-bold tracking-wide text-chalk">StudyPilot</Link>
+        <Link href="/learn" className="font-chalk text-2xl font-bold tracking-wide text-chalk">StudyPilot</Link>
         <div className="hidden text-center sm:block">
-          <p className="text-sm text-chalk-dim">Lesson 1</p>
+          <p className="text-sm text-chalk-dim">{eyebrow}</p>
           <p className="font-semibold leading-tight">{lesson.title}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -298,9 +404,20 @@ export default function LessonStage() {
             <TeacherOrb presence={presence} className="h-full w-full" />
           </div>
 
-          {phase === "setup" && <SetupCard initial={learner} onStart={start} onDraft={prepare} />}
-          {phase === "quiz" && <Quiz lesson={lesson} say={say} onDone={() => setPhase("done")} presence={presence} />}
-          {phase === "done" && <Done onReplay={() => jump(0)} />}
+          {phase === "setup" && intro(start)}
+          {phase === "quiz" && (
+            <Quiz
+              lesson={lesson}
+              say={say}
+              presence={presence}
+              onDone={(r) => {
+                setResult(r);
+                try { localStorage.setItem(`studypilot.result.${lesson.id}`, JSON.stringify({ ...r, at: Date.now() })); } catch {}
+                setPhase("done");
+              }}
+            />
+          )}
+          {phase === "done" && <Done result={result} onReplay={() => jump(0)} />}
 
           {phase === "paused" && (
             <button onClick={resume} className="absolute inset-0 z-20 flex items-center justify-center bg-black/25 backdrop-blur-[1px]" aria-label="Resume lesson">
@@ -469,9 +586,9 @@ function Quiz({
   onDone,
   presence,
 }: {
-  lesson: ReturnType<typeof howToStudy>;
+  lesson: Lesson;
   say: (text: string, words: string[], onWord: (i: number) => void) => Promise<void>;
-  onDone: () => void;
+  onDone: (r: { score: number; of: number }) => void;
   presence: ReturnType<typeof createPresence>;
 }) {
   const [i, setI] = useState(0);
@@ -499,10 +616,7 @@ function Quiz({
     setAnswer("");
     setChecked(null);
     if (i + 1 < lesson.quiz.length) setI(i + 1);
-    else {
-      try { localStorage.setItem("studypilot.lesson1", JSON.stringify({ score: s, of: lesson.quiz.length, at: Date.now() })); } catch {}
-      onDone();
-    }
+    else onDone({ score: s, of: lesson.quiz.length });
   };
 
   return (
@@ -534,24 +648,65 @@ function Quiz({
   );
 }
 
-function Done({ onReplay }: { onReplay: () => void }) {
-  const [r, setR] = useState<{ score: number; of: number } | null>(null);
-  useEffect(() => {
-    try { setR(JSON.parse(localStorage.getItem("studypilot.lesson1") ?? "null")); } catch {}
-  }, []);
+function Done({ result, onReplay }: { result: { score: number; of: number } | null; onReplay: () => void }) {
   return (
     <div className="absolute left-[6%] top-1/2 z-20 w-[56%] -translate-y-1/2">
       <p className="font-hand text-[clamp(1rem,1.8vw,1.5rem)] text-chalk-blue">Lesson complete</p>
       <h2 className="font-chalk text-[clamp(2rem,4.4vw,3.8rem)] font-bold leading-tight">
-        You recalled {r?.score ?? 0} of {r?.of ?? 3}.
+        You recalled {result?.score ?? 0} of {result?.of ?? 3}.
       </h2>
       <p className="mt-2 max-w-[40ch] font-hand text-[clamp(1.1rem,1.8vw,1.5rem)] text-chalk">
         I&apos;ll bring these questions back tomorrow, then in a few days. That&apos;s spacing, working for you.
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <button onClick={onReplay} className="btn-chalk">Watch again</button>
-        <Link href="/" className="btn-ghost">Back to home</Link>
+        <Link href="/learn" className="btn-ghost">Pick another lesson</Link>
       </div>
+    </div>
+  );
+}
+
+function LevelPicker({ value, onChange }: { value: Level; onChange: (l: Level) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Teach me as a" className="inline-flex rounded-full bg-black/25 p-1 shadow-[inset_0_0_0_1.5px_rgba(238,235,225,.16)]">
+      {LEVELS.map((l) => (
+        <button
+          key={l.id}
+          role="radio"
+          aria-checked={value === l.id}
+          onClick={() => onChange(l.id)}
+          className={`rounded-full px-4 py-1.5 text-[0.95rem] transition-colors ${value === l.id ? "bg-chalk text-[#16201c] font-semibold" : "text-chalk-dim hover:text-chalk"}`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function IntroCard({ lesson, onStart, picker, source }: { lesson: Lesson; onStart: () => void; picker: ReactNode; source: SavedLesson | null }) {
+  const words = lesson.scenes.reduce((n, s) => n + s.narration.replace(/\{\w+\}/g, "").split(/\s+/).length, 0);
+  const minutes = Math.max(2, Math.round(words / 140 + lesson.scenes.length * 0.15));
+  return (
+    <div className="absolute left-[6%] top-1/2 z-20 w-[50%] min-w-[280px] -translate-y-1/2">
+      <p className="font-hand text-[clamp(1.1rem,2vw,1.6rem)] text-chalk-blue">
+        {source ? (source.source.kind === "slides" ? `From your slides: ${source.source.file}` : "Written for you") : "Hi, I'm Sage."}
+      </p>
+      <h1 className="font-chalk text-[clamp(2rem,4.6vw,4rem)] font-bold leading-[1.02] text-chalk">{lesson.title}</h1>
+      {lesson.summary && <p className="mt-3 max-w-[44ch] text-[clamp(1rem,1.4vw,1.15rem)] text-chalk/85">{lesson.summary}</p>}
+      {picker && (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <span className="text-sm text-chalk-dim">Teach me as a</span>
+          {picker}
+        </div>
+      )}
+      <button onClick={onStart} className="btn-chalk mt-6 text-lg">
+        <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden><path d="M4 2.5v13l11-6.5z" fill="currentColor" /></svg>
+        Start the lesson
+      </button>
+      <p className="mt-3 text-sm text-chalk-dim">
+        About {minutes} minutes, {lesson.scenes.length} chapters. Ends with a {lesson.quiz.length}-question quiz.
+      </p>
     </div>
   );
 }

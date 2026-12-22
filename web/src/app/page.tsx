@@ -3,6 +3,12 @@ import { HeroBoard, MethodsBoard } from "@/components/HeroBoard";
 
 const REPO = "https://github.com/King-Eliah/studypilot/blob/main/docs/01-research.md";
 
+const LEVEL_LINES = [
+  { who: "Kid", ink: "var(--chalk-yellow)", line: "The sun warms the sea, and the water floats up as invisible steam." },
+  { who: "Teen", ink: "var(--chalk-blue)", line: "The sun heats oceans and lakes, and water evaporates into vapour." },
+  { who: "Adult", ink: "var(--chalk-pink)", line: "Solar energy evaporates surface water, and plants add more through transpiration." },
+];
+
 const STEPS = [
   { title: "Watch Sage teach", body: "Sage draws the idea on the board and talks you through it, in short chapters you can pause and replay." },
   { title: "Work it out with hints", body: "Stuck on a problem? Sage asks what you've tried and gives the smallest useful hint. You do the thinking." },
@@ -19,7 +25,7 @@ export default function Home() {
         <span className="font-chalk text-2xl font-bold tracking-wide">StudyPilot</span>
         <nav className="flex items-center gap-2 text-[0.95rem]">
           <a href="#research" className="hidden rounded-full px-4 py-2 text-chalk-dim hover:text-chalk sm:inline">The research</a>
-          <Link href="/lesson" className="rounded-full bg-white/10 px-4 py-2 font-semibold hover:bg-white/15">Start lesson 1</Link>
+          <Link href="/learn" className="rounded-full bg-white/10 px-4 py-2 font-semibold hover:bg-white/15">Open StudyPilot</Link>
         </nav>
       </header>
 
@@ -29,13 +35,13 @@ export default function Home() {
         <HeroBoard />
         <div className="mt-10 grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
           <p className="max-w-[54ch] text-lg text-chalk-dim">
-            Most students were never taught how to study. Sage is an AI teacher who starts there: a four-minute lesson on the
-            methods with the strongest evidence, drawn live on a chalkboard and personalised to your exam.
+            Sage is an AI teacher who explains things the way a good teacher does: out loud, at a chalkboard, at your level. Pick a
+            topic, ask for anything, or hand over your lecture slides. Lesson one teaches how to study, from the research.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/lesson" className="btn-chalk text-lg">
+            <Link href="/learn" className="btn-chalk text-lg">
               <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden><path d="M4 2.5v13l11-6.5z" fill="currentColor" /></svg>
-              Start the first lesson
+              Start learning
             </Link>
             <a href="#how" className="btn-ghost text-lg">How it works</a>
           </div>
@@ -96,6 +102,35 @@ export default function Home() {
         </div>
       </section>
 
+      {/* any age, any topic, your slides */}
+      <section id="anyone" className="relative z-10 mx-auto mt-36 grid max-w-[1240px] gap-12 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+        <div>
+          <h2 className="font-chalk text-[clamp(2.2rem,4.5vw,3.6rem)] font-bold leading-[1.05]">The same idea, for a kid or a grown-up.</h2>
+          <p className="mt-5 max-w-[48ch] text-lg text-chalk-dim">
+            Tell Sage who&apos;s learning and the lesson changes: the words, the examples, how fast she talks and how much goes on
+            the board. Every lesson on the shelf is written three times.
+          </p>
+          <p className="mt-4 max-w-[48ch] text-lg text-chalk-dim">
+            Got slides from class? Drop in a PDF or PowerPoint. Sage reads every page, pins the important ones to the board and
+            teaches them to you, then checks what you remember.
+          </p>
+          <Link href="/learn" className="btn-ghost mt-7 text-lg">Bring your slides</Link>
+        </div>
+        <figure className="board-frame">
+          <div className="board-surface !aspect-auto px-[7%] py-[6%]">
+            <p className="font-hand text-chalk-dim">Evaporation, three ways</p>
+            <dl className="mt-4 grid gap-6">
+              {LEVEL_LINES.map((l) => (
+                <div key={l.who} className="grid gap-1 sm:grid-cols-[6.5rem_1fr] sm:gap-5">
+                  <dt className="font-chalk text-2xl font-bold" style={{ color: l.ink }}>{l.who}</dt>
+                  <dd className="font-hand text-[clamp(1.2rem,2vw,1.6rem)] leading-snug text-chalk">&ldquo;{l.line}&rdquo;</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </figure>
+      </section>
+
       {/* how a lesson works: a real sequence */}
       <section id="how" className="relative z-10 mx-auto mt-36 max-w-[1240px] px-5">
         <h2 className="font-chalk text-[clamp(2.2rem,4.5vw,3.6rem)] font-bold leading-[1.05]">How a lesson works</h2>
@@ -121,7 +156,7 @@ export default function Home() {
           </Link>
         </div>
         <footer className="mt-12 flex flex-wrap justify-between gap-4 text-sm text-chalk-dim">
-          <p>StudyPilot, built for the 2027 education hackathon.</p>
+          <p>StudyPilot, built for Cosmo Hacks 2027.</p>
           <a href={REPO} className="underline decoration-white/30 underline-offset-4 hover:text-chalk">Every claim, with sources</a>
         </footer>
       </section>

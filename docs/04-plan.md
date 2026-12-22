@@ -1,12 +1,16 @@
 # 04 — Day-by-Day Build Plan
 
 **Today:** Tue 22 Dec 2026
-**Final submission:** Tue **19 Jan 2027** *(still to be confirmed; see the note below)*
+**Competition:** Cosmo Hacks 2027 (team COSMOcare), theme *Tech for Student & Community Life*
+**Final submission:** **Mon 18 Jan 2027, 4:00 PM CST** (10:00 PM GMT). Confirmed on cosmohacks.com. Judging runs 18–22 Jan; winners on 23 Jan.
 **MVP checkpoint:** Mon **4 Jan 2027**
 
-> ⚠️ **Deadline check:** we weren't sure whether the deadline is 4 Jan or 19 Jan. This plan is built so that **a complete, demo-able MVP exists on 4 Jan.** If the deadline turns out to be 4 Jan, we submit that. If it's 19 Jan, the remaining two weeks go to polish, the video feature, real student testing and the pitch.
+### What gets judged
+Five criteria, 20 points each: **creativity, functionality, technical implementation, impact and theme fit, presentation.** Ties go to impact, then functionality, then technical implementation.
+- **+3 points for each workshop attended.** Attendance forms are due by the deadline, so go to every workshop you can.
+- **Must submit:** a public GitHub repo, a **2–3 minute demo video**, and a README that **discloses the AI tools used**. Only work from the build period counts.
 
-## Roles (rename to team members)
+## Roles## Roles (rename to team members)
 - **A: Frontend / UI** (Next.js pages, components, video templates)
 - **B: Backend / AI** (API routes, Claude prompts, database, FSRS)
 - **C: Content / Research / Pitch** (Video #1 script, demo subject content, user testing, slides, demo video)
@@ -71,13 +75,13 @@ Optional: install Remotion, play with `@remotion/player` examples.
 | **Fri 15** | Write the final README (problem, features, research links, setup, screenshots) |
 | **Sat 16** | Record the demo video (screen capture + voiceover, 2–3 min) |
 
-## Phase 4: Submit (Sun 17 – Tue 19 Jan)
+## Phase 4: Submit (Sat 16 – Mon 18 Jan)
 
 | Day | Focus |
 |---|---|
-| **Sun 17** | Final deck; full practice pitch with timer |
-| **Mon 18** | Buffer day for anything that broke; **submit early if possible** |
-| **Tue 19** | 🚀 **Deadline**: final check of links (repo, live app, video) and submit |
+| **Sat 16** | Final demo video edit; final README check (AI disclosure, video link, screenshots) |
+| **Sun 17** | Submit a complete version today, in case anything breaks tomorrow; send workshop attendance forms |
+| **Mon 18** | 🚀 **Deadline 4:00 PM CST (10:00 PM GMT)**: final check of links (repo, live app, video), then resubmit if anything changed |
 
 ---
 

@@ -9,10 +9,19 @@
 - Voice: ElevenLabs integration (out of credits on Sentinel's account), so Kokoro `af_heart` runs locally as the free voice; lesson is pre-voiced and cached
 - Landing page with the chalk hero
 
+- Deadline confirmed: Cosmo Hacks, **Mon 18 Jan 2027, 4:00 PM CST**. Rubric and workshop bonus added to the plan
+- Library page (`/learn`): ask Sage anything, age switch (kid / teen / adult), a shelf of built-in lessons, upload slides
+- Four new built-in lessons (water cycle, fractions, the heart, compound interest), each written for three ages
+- Lesson blueprints + layout engine: Claude fills a typed schema, the app does the layout (`web/src/lesson/blueprint.ts`)
+- Slides: PDF and .pptx read in the browser (text, pictures, speaker notes), sent to Claude with the learner's level (`/api/lesson`)
+- Chalk doodles library; slides taped to the board; any lesson plays at `/lesson/<id>`
+
 **Blocked**
 - ElevenLabs: Sentinel's account has 0 credits. Add a key with credits to `web/.env.local` to switch Sage to ElevenLabs.
+- Claude: the key copied from Sentinel is rejected by the API (401, invalid key). "Teach me anything" and slides need a valid `ANTHROPIC_API_KEY` in `web/.env.local`.
+- Kokoro on this laptop takes 7–10 s per sentence, so lessons that aren't pre-voiced pause between sentences.
 
 **Next**
-- Confirm the deadline (4 or 19 Jan) and judging criteria
-- Claude-powered "Ask Sage" tutor chat (Socratic, hint ladder) when Claude credits arrive
-- Decide how Sage's voice works once deployed (pre-voiced clips shipped with the app; see architecture)
+- Valid Claude key, then test real generated lessons (topics and slides) and tune the prompt
+- Faster voice for generated lessons (pre-voice during the "writing" screen, or run Kokoro in the browser on WebGPU)
+- Decide how Sage's voice works once deployed (pre-voiced clips shipped with the app)

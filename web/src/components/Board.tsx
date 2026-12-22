@@ -16,6 +16,7 @@ export const INK: Record<Ink, string> = {
   yellow: "#f4d66a",
   pink: "#f4a3c0",
   blue: "#94d3f2",
+  green: "#a9dc9b",
 };
 
 export type BoardHandle = {
@@ -49,7 +50,7 @@ function grainTexture() {
 }
 
 const gen = rough.generator();
-function roughen(d: string, width: number, roughness: number, seed: number) {
+export function roughen(d: string, width: number, roughness: number, seed: number) {
   try {
     const drawable = gen.path(d, {
       roughness,
@@ -73,7 +74,10 @@ export default function Board({
   rate = 1,
   onIdle,
   children,
+  height = H,
 }: {
+  /** Board height in board units (the width is always 1600). Shorter boards suit page headers. */
+  height?: number;
   ref?: Ref<BoardHandle>;
   presence?: Presence;
   home?: { x: number; y: number };
@@ -262,16 +266,16 @@ export default function Board({
 
   return (
     <div className="board-frame">
-      <div className="board-surface">
-        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" role="img" aria-label="Chalkboard">
+      <div className="board-surface" style={height !== H ? { aspectRatio: `${W} / ${height}` } : undefined}>
+        <svg viewBox={`0 0 ${W} ${height}`} className="absolute inset-0 h-full w-full" role="img" aria-label="Chalkboard">
           <defs>
             {grain && (
               <pattern id={`${uid}-grain`} patternUnits="userSpaceOnUse" width="256" height="256">
                 <image href={grain} width="256" height="256" />
               </pattern>
             )}
-            <mask id={`${uid}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
-              <rect width={W} height={H} fill={grain ? `url(#${uid}-grain)` : "#fff"} />
+            <mask id={`${uid}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={height}>
+              <rect width={W} height={height} fill={grain ? `url(#${uid}-grain)` : "#fff"} />
             </mask>
             <filter id={`${uid}-glow`} x="-10%" y="-10%" width="120%" height="120%">
               <feGaussianBlur stdDeviation="1.6" result="b" />
@@ -281,14 +285,22 @@ export default function Board({
               </feMerge>
             </filter>
           </defs>
-          <g ref={inkLayer} mask={`url(#${uid}-mask)`} filter={`url(#${uid}-glow)`}>
-            {items.map((it) =>
-              it.action.kind === "write" ? (
-                <WriteItem key={it.key} id={it.key} a={it.action} instant={it.instant} ctx={ctx} />
-              ) : (
-                <PathItem key={it.key} id={it.key} a={it.action} instant={it.instant} ctx={ctx} />
-              ),
-            )}
+          <g ref={inkLayer}>
+            {/* pictures sit under the chalk, so Sage can draw on top of them */}
+            <g>
+              {items.map((it) =>
+                it.action.kind === "image" ? <ImageItem key={it.key} a={it.action} instant={it.instant} ctx={ctx} /> : null,
+              )}
+            </g>
+            <g mask={`url(#${uid}-mask)`} filter={`url(#${uid}-glow)`}>
+              {items.map((it) =>
+                it.action.kind === "write" ? (
+                  <WriteItem key={it.key} id={it.key} a={it.action} instant={it.instant} ctx={ctx} />
+                ) : it.action.kind === "path" ? (
+                  <PathItem key={it.key} id={it.key} a={it.action} instant={it.instant} ctx={ctx} />
+                ) : null,
+              )}
+            </g>
           </g>
           <g ref={nibRef} style={{ opacity: 0, transition: "opacity .25s" }} pointerEvents="none">
             <circle r="16" fill="rgba(255,250,230,.18)" />
@@ -472,6 +484,55 @@ function PathItem({ id, a, instant, ctx }: { id: number; a: Extract<BoardAction,
           strokeLinejoin="round"
         />
       ))}
+    </g>
+  );
+}
+
+function ImageItem({ a, instant, ctx }: { a: Extract<BoardAction, { kind: "image" }>; instant: boolean; ctx: Ctx }) {
+  const g = useRef<SVGGElement>(null);
+  const tilt = a.tilt ?? -1.2;
+  const cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+
+  useLayoutEffect(() => {
+    const el = g.current!;
+    if (instant) return;
+    gsap.set(el, { opacity: 0 });
+    let cancelled = false;
+    let tw: gsap.core.Tween | null = null;
+    (async () => {
+      // Sage reaches up to the top corner and presses the picture onto the board
+      await ctx.flyTo(a.x + 30, a.y + 10);
+      if (cancelled) return;
+      tw = gsap.fromTo(
+        el,
+        { opacity: 0, y: -18, scale: 1.04, transformOrigin: "50% 0%" },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.7 / ctx.speed(),
+          ease: "power2.out",
+          onComplete: () => ctx.done(),
+        },
+      );
+    })();
+    return () => {
+      cancelled = true;
+      tw?.kill();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <g ref={g}>
+      <g transform={`rotate(${tilt} ${cx} ${cy})`}>
+        <rect x={a.x - 6} y={a.y + 10} width={a.w + 12} height={a.h + 6} fill="rgba(0,0,0,.35)" filter="blur(8px)" />
+        <rect x={a.x - 4} y={a.y - 4} width={a.w + 8} height={a.h + 8} fill="#f4f1e8" />
+        <image href={a.href} x={a.x} y={a.y} width={a.w} height={a.h} preserveAspectRatio="xMidYMid slice" />
+        {/* two strips of tape */}
+        <rect x={a.x - 26} y={a.y - 14} width={96} height={30} fill="rgba(240,232,200,.62)" transform={`rotate(-32 ${a.x + 22} ${a.y + 1})`} />
+        <rect x={a.x + a.w - 70} y={a.y - 14} width={96} height={30} fill="rgba(240,232,200,.62)" transform={`rotate(30 ${a.x + a.w - 22} ${a.y + 1})`} />
+      </g>
     </g>
   );
 }
