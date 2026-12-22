@@ -92,3 +92,18 @@ Changes:
 - Record the demo path as video and judge motion.
 - Sage leans toward the board when she draws.
 - Real Claude lessons, once a valid key arrives.
+
+## Round 5: judged from a recording
+I recorded 30 seconds of the heart lesson (teen), one frame per second. These are the problems I found and the fixes:
+- **A chapter that opens on a title showed a blank board while Sage read its first sentence** (about 4 s). Now the title is drawn as soon as the chapter starts, and the later cues each move down by one.
+- **Sage didn't move her body.** Now she leans toward the chalk while it's out on the board, and returns to her corner when it comes home. She bobs a little as she talks and tilts her head while waiting for a quiz answer. None of this plays when reduced motion is on.
+- **The 15 s wait after Start seen in the video came from the recorder slowing the CPU.** Without recording, Sage is speaking 3.5 s after the click.
+
+| Line | Round 4 | Round 5 | Notes |
+|---|---|---|---|
+| Teacher presence | 8 | 8 | The lean and head tilt make her react to her own drawing |
+| Motion | 7 | 8 | Judged from video: the nib, the dust, the lean and the chapter wipes read as one teacher at work |
+| Sync | 7 | 7 | Unchanged for brand-new lessons |
+| All other lines | – | 8 | |
+
+**Still below 8:** Sync, for lessons Sage writes on the spot, because of how fast this CPU runs Kokoro. Lessons written by Claude remain untested until a valid key arrives.
