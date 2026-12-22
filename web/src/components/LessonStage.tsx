@@ -88,8 +88,11 @@ export default function LessonStage() {
         if (!sv.enabled) return browserVoice();
         let aborted = false;
         cancelSpeech.current = () => { aborted = true; };
-        loadClip(text, sv.voice, previous, next).then((clip) => {
+        presence.mode = "listening";
+        const timeout = new Promise<null>((r) => setTimeout(() => r(null), 15000));
+        Promise.race([loadClip(text, sv.voice, previous, next), timeout]).then((clip) => {
           if (aborted) return;
+          presence.mode = "speaking";
           if (!clip) return browserVoice();
           cancelSpeech.current = playClip(clip, {
             words,
@@ -203,6 +206,18 @@ export default function LessonStage() {
     // let the lesson re-derive from the new learner before playing
     setTimeout(() => playRef.current(0, 0, true), 50);
   };
+  // voice the personal sentences (name, subject, exam date) while the student is still typing
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prepare = useCallback((draft: Learner) => {
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = setTimeout(() => {
+      const sv = sageRef.current;
+      if (!sv.enabled || !draft.name.trim()) return;
+      const p0 = parseNarration(howToStudy(draft).scenes[0].narration);
+      p0.sentences.forEach((S, i) => void loadClip(S.text, sv.voice, p0.sentences[i - 1]?.text, p0.sentences[i + 1]?.text));
+    }, 700);
+  }, []);
+
   const playRef = useRef(playFrom);
   playRef.current = playFrom;
 
@@ -283,7 +298,7 @@ export default function LessonStage() {
             <TeacherOrb presence={presence} className="h-full w-full" />
           </div>
 
-          {phase === "setup" && <SetupCard initial={learner} onStart={start} />}
+          {phase === "setup" && <SetupCard initial={learner} onStart={start} onDraft={prepare} />}
           {phase === "quiz" && <Quiz lesson={lesson} say={say} onDone={() => setPhase("done")} presence={presence} />}
           {phase === "done" && <Done onReplay={() => jump(0)} />}
 
@@ -400,10 +415,11 @@ function ToggleButton({ on, onClick, label }: { on: boolean; onClick: () => void
   );
 }
 
-function SetupCard({ initial, onStart }: { initial: Learner; onStart: (l: Learner) => void }) {
+function SetupCard({ initial, onStart, onDraft }: { initial: Learner; onStart: (l: Learner) => void; onDraft: (l: Learner) => void }) {
   const [name, setName] = useState(initial.name);
   const [subject, setSubject] = useState(initial.subject);
   const [exam, setExam] = useState(initial.examDate ?? "");
+  useEffect(() => onDraft({ name, subject, examDate: exam || null }), [name, subject, exam, onDraft]);
   useEffect(() => {
     setName(initial.name);
     setSubject(initial.subject);

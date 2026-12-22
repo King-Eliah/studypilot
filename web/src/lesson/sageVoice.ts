@@ -69,15 +69,13 @@ export function loadClip(text: string, voice: string, previous?: string, next?: 
         if (!r) return null;
         if (!r.ok) {
           const e = (await r.json().catch(() => ({}))) as { error?: string; detail?: string };
-          if (/quota_exceeded/.test(e.detail ?? "")) setDown("Sage's voice is resting: the ElevenLabs account is out of credits.");
-          else if (r.status === 429 && /budget/i.test(e.error ?? "")) setDown("Sage's voice is resting: the voice budget for this app is used up.");
-          else if (r.status === 501) setDown("Sage's voice is off: no ElevenLabs key is set.");
+          if (r.status === 503) setDown("Sage's voice engine couldn't start.");
           else console.warn("Sage voice:", e.error ?? r.status);
           return null;
         }
-        const d = (await r.json()) as { text: string; audio: string; starts: number[] };
+        const d = (await r.json()) as { text: string; audio: string; starts: number[]; mime?: string };
         const bytes = Uint8Array.from(atob(d.audio), (c) => c.charCodeAt(0));
-        return { text: d.text, url: URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" })), starts: d.starts };
+        return { text: d.text, url: URL.createObjectURL(new Blob([bytes], { type: d.mime ?? "audio/mpeg" })), starts: d.starts };
       })
       .catch(() => null);
     clips.set(key, p);
