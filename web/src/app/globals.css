@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant short (@media (max-height: 520px) and (min-width: 768px));
 
 /* StudyPilot tokens: a night classroom. Slate board, chalk inks, lamp light. */
 :root {
@@ -156,6 +157,23 @@ body {
   border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #a3a79e, #5b6058);
   box-shadow: 0 -2px 8px rgba(0,0,0,.35);
 }
+/* a lesson on a phone: the board runs edge to edge */
+.lesson-phone .board-frame { padding: 0; border-radius: 0; background: none; box-shadow: none; margin: 0 -1rem; }
+/* the intro, quiz and results cards are written on the board on big screens, and are the page itself on a phone */
+.lesson-phone .stage-card { position: relative !important; inset: auto !important; --tw-translate-x: 0 !important; --tw-translate-y: 0 !important; width: auto !important; min-width: 0 !important; }
+.lesson-sideways .board-frame { margin: 0; border-radius: 6px; overflow: hidden; }
+.lesson-phone .board-surface { border-radius: 0; }
+.lesson-phone .chalk-tray { display: none; }
+/* on a phone the screen is the board: no frame, no tray, every pixel for the writing */
+@media (max-width: 767px) {
+  .world-frame { display: none; }
+  .world-board { inset: 0; border-radius: 0; box-shadow: none; }
+  .world-tray { display: none; }
+}
+/* Sage tucked into the corner of a phone screen, still changing shape as you read */
+.sage-dock { position: fixed; right: 6px; bottom: 8px; width: 84px; height: 84px; z-index: 40; pointer-events: none; animation: dock-in .55s cubic-bezier(.2,.8,.2,1) both; }
+.sage-dock::before { content: ""; position: absolute; inset: -18%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(27,42,37,.95) 42%, rgba(27,42,37,0) 70%); }
+@keyframes dock-in { from { transform: scale(.3) translateY(40px); opacity: 0; } }
 .world-tray span { position: absolute; top: -5px; height: 7px; border-radius: 3px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
 
 /* chalk that writes itself on */

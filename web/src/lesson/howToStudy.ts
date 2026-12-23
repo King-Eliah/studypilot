@@ -11,12 +11,13 @@ export function daysUntil(examDate: string | null): number | null {
 // Cepeda 2006, Rohrer & Taylor 2007, Bjork). Keep every claim traceable to that page.
 export function howToStudy(learner: Learner): Lesson {
   const name = learner.name.trim() || "there";
-  const subject = learner.subject.trim() || "anything";
+  const subject = learner.subject.trim();
+  const anySubject = subject ? `any ${subject}` : "anything";
   const days = daysUntil(learner.examDate);
 
   const intro = days
-    ? `Hi ${name}. I'm Sage, and I'll be your study teacher. {title}Before we learn any ${subject}, I want to show you how learning actually works. {count}You have ${days} ${days === 1 ? "day" : "days"} until your exam. {circle}Let's make every one of them count.`
-    : `Hi ${name}. I'm Sage, and I'll be your study teacher. {title}Before we learn any ${subject}, I want to show you how learning actually works. {count}Most students were never taught this. {circle}Let's fix that in four minutes.`;
+    ? `Hi ${name}. I'm Sage, and I'll be your study teacher. {title}Before we learn ${anySubject}, I want to show you how learning actually works. {count}You have ${days} ${days === 1 ? "day" : "days"} until your exam. {circle}Let's make every one of them count.`
+    : `Hi ${name}. I'm Sage, and I'll be your study teacher. {title}Before we learn ${anySubject}, I want to show you how learning actually works. {count}Most students were never taught this. {circle}Let's fix that in four minutes.`;
 
   return {
     id: "how-to-study",

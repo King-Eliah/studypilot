@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Board, { type BoardHandle } from "./Board";
 import TeacherOrb, { createPresence } from "./TeacherOrb";
+import { useMedia } from "./world/useMedia";
 import { classIdOf, getClass, writeLast } from "@/lesson/classes";
 import { howToStudy } from "@/lesson/howToStudy";
 import { parseNarration } from "@/lesson/script";
@@ -403,18 +404,55 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
   const p = parsed[scene];
   const sentence = word >= 0 ? p.sentences[p.words[word].sentence] : p.sentences[0];
   const lessonOn = phase !== "setup";
+  const talking = phase === "playing" || phase === "paused";
+  // a phone gets its own layout: the board edge to edge while Sage teaches, Sage and her words under it,
+  // and the cards (intro, quiz, results) as the page itself rather than squeezed onto a strip of board
+  const phone = useMedia("(max-width: 767px), (max-height: 520px)") === true;
+  // a phone on its side: the board on the left, Sage and her words beside it
+  const sideways = useMedia("(max-height: 520px) and (orientation: landscape)") === true && phone;
+  const orb = <TeacherOrb presence={presence} className="h-full w-full" />;
+  const panel =
+    phase === "setup" ? intro(start)
+    : phase === "quiz" ? (
+      <Quiz
+        lesson={lesson}
+        say={say}
+        presence={presence}
+        onDone={(r) => {
+          setResult(r);
+          presence.shape = r.score * 2 >= r.of ? "star" : "heart";
+          try { localStorage.setItem(`studypilot.result.${lesson.id}`, JSON.stringify({ ...r, at: Date.now() })); } catch {}
+          setPhase("done");
+        }}
+      />
+    )
+    : phase === "done" ? <Done result={result} onReplay={() => jump(0)} />
+    : null;
+  const captionWords = captions && talking && sentence
+    ? p.words.slice(sentence.firstWord, sentence.lastWord + 1).map((w, i) => {
+        const g = sentence.firstWord + i;
+        return (
+          <span key={g} className="transition-colors duration-150" style={{ color: g <= word ? "var(--chalk)" : "rgba(238,235,225,.32)" }}>
+            {w.text}{" "}
+          </span>
+        );
+      })
+    : null;
+  const thinkingNote = thinking && phase === "playing" && (
+    <span className="thinking whitespace-nowrap font-hand text-base text-chalk-yellow/80" role="status">Sage is thinking</span>
+  );
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center overflow-hidden bg-room px-4 pb-6 text-chalk">
+    <main className={`relative flex min-h-[100dvh] flex-col items-center bg-room px-4 text-chalk ${phone ? `lesson-phone ${sideways ? "lesson-sideways" : ""}` : "overflow-hidden pb-6"}`}>
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(60% 50% at 30% 0%, rgba(244,214,106,.07), transparent 70%)" }} />
 
       {/* top bar */}
-      <header className="relative z-10 flex w-full items-center justify-between gap-4 py-4" style={{ maxWidth: "var(--stage-w)" }}>
-        <Link href={back.href} className="flex items-center gap-1.5 text-chalk-dim transition-colors hover:text-chalk" aria-label={`Leave the classroom, back to ${back.name}`}>
+      <header className="relative z-10 flex w-full items-center justify-between gap-4 py-3 md:py-4" style={{ maxWidth: "var(--stage-w)" }}>
+        <Link href={back.href} className="flex items-center gap-1.5 whitespace-nowrap text-chalk-dim transition-colors hover:text-chalk" aria-label={`Leave the classroom, back to ${back.name}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
           <span className="font-semibold">{back.name}</span>
         </Link>
-        <div className="hidden text-center sm:block">
+        <div className={`hidden text-center ${phone ? "" : "sm:block"}`}>
           <p className="text-sm text-chalk-dim">{eyebrow}</p>
           <p className="font-semibold leading-tight">{lesson.title}</p>
         </div>
@@ -424,31 +462,22 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
         </div>
       </header>
 
-      <div className="zoom-arrive relative z-10 w-full" style={{ maxWidth: "var(--stage-w)" }}>
+      <div className={sideways && talking ? "flex w-full flex-1 items-start gap-5" : "contents"}>
+      <div
+        className={`zoom-arrive relative z-10 ${sideways ? "shrink-0" : "w-full"} ${phone && !talking ? "hidden" : ""}`}
+        style={sideways ? { width: "min(62vw, calc((100dvh - 128px) * 16 / 9))" } : { maxWidth: phone ? "none" : "var(--stage-w)" }}
+      >
         <Board ref={board} presence={presence} home={HOME} rate={rate} onIdle={() => (boardBusy.current = false)}>
           {/* Sage sits in the corner during the lesson, and comes forward to greet you */}
-          <div
-            className="absolute transition-all duration-1000 ease-[cubic-bezier(.2,.8,.2,1)]"
-            style={lessonOn ? { right: "2.5%", bottom: "3%", width: "15%", aspectRatio: "1" } : { right: "9%", bottom: "17%", width: "34%", aspectRatio: "1" }}
-          >
-            <TeacherOrb presence={presence} className="h-full w-full" />
-          </div>
-
-          {phase === "setup" && intro(start)}
-          {phase === "quiz" && (
-            <Quiz
-              lesson={lesson}
-              say={say}
-              presence={presence}
-              onDone={(r) => {
-                setResult(r);
-                presence.shape = r.score * 2 >= r.of ? "star" : "heart";
-                try { localStorage.setItem(`studypilot.result.${lesson.id}`, JSON.stringify({ ...r, at: Date.now() })); } catch {}
-                setPhase("done");
-              }}
-            />
+          {!phone && (
+            <div
+              className="absolute transition-all duration-1000 ease-[cubic-bezier(.2,.8,.2,1)]"
+              style={lessonOn ? { right: "2.5%", bottom: "3%", width: "15%", aspectRatio: "1" } : { right: "9%", bottom: "17%", width: "34%", aspectRatio: "1" }}
+            >
+              {orb}
+            </div>
           )}
-          {phase === "done" && <Done result={result} onReplay={() => jump(0)} />}
+          {!phone && panel}
 
           {phase === "paused" && (
             <button onClick={resume} className="absolute inset-0 z-20 flex items-center justify-center bg-black/25 backdrop-blur-[1px]" aria-label="Resume lesson">
@@ -458,24 +487,38 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
         </Board>
       </div>
 
-      {/* captions */}
-      <div className="relative z-10 mt-6 flex min-h-[3.6em] w-full items-start justify-center px-2" style={{ maxWidth: "var(--stage-w)" }} aria-live="polite">
-        {captions && (phase === "playing" || phase === "paused") && sentence && (
-          <p className="max-w-[60ch] text-center text-xl leading-snug sm:text-[1.4rem]">
-            {p.words.slice(sentence.firstWord, sentence.lastWord + 1).map((w, i) => {
-              const g = sentence.firstWord + i;
-              return (
-                <span key={g} className="transition-colors duration-150" style={{ color: g <= word ? "var(--chalk)" : "rgba(238,235,225,.32)" }}>
-                  {w.text}{" "}
-                </span>
-              );
-            })}
-            {thinking && phase === "playing" && (
-              <span className="thinking whitespace-nowrap font-hand text-base text-chalk-yellow/80" role="status">Sage is thinking</span>
-            )}
-          </p>
-        )}
+      {/* on a phone: Sage under the board, saying the words beside her; or the card you're on */}
+      {phone && (
+        <section className={`relative z-10 flex w-full flex-1 flex-col pb-4 [&>*]:flex-1 ${sideways && talking ? "pt-0" : "pt-4"}`} aria-live={talking ? "polite" : undefined}>
+          {talking ? (
+            <div className="flex min-h-full flex-col">
+              <p className="font-hand text-[1.1rem] text-chalk-blue">
+                {scene + 1} of {lesson.scenes.length}: {lesson.scenes[scene].chapter}
+              </p>
+              <p className={`mt-2 min-h-[4.2em] leading-snug ${sideways ? "text-[1.15rem]" : "text-[1.45rem]"}`}>{captionWords}{thinkingNote}</p>
+              <div className="mx-auto mt-auto aspect-square w-[min(60vw,300px,34dvh)] shrink-0" aria-hidden>{orb}</div>
+            </div>
+          ) : (
+            <div>
+              <div className="float-right -mr-3 -mt-2 ml-1 aspect-square w-[min(40vw,44dvh)]" aria-hidden>{orb}</div>
+              {panel}
+            </div>
+          )}
+        </section>
+      )}
       </div>
+
+      {/* captions */}
+      {!phone && (
+        <div className="relative z-10 mt-6 flex min-h-[3.6em] w-full items-start justify-center px-2 short:mt-2 short:min-h-0" style={{ maxWidth: "var(--stage-w)" }} aria-live="polite">
+          {captionWords && (
+            <p className="max-w-[60ch] text-center text-xl leading-snug sm:text-[1.4rem] short:text-base">
+              {captionWords}
+              {thinkingNote}
+            </p>
+          )}
+        </div>
+      )}
       <style>{`.thinking::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}`}</style>
 
       {voiceNote && lessonOn && (
@@ -484,7 +527,11 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
 
       {/* controls */}
       {lessonOn && (
-        <nav className="relative z-10 mt-3 flex w-full items-center gap-4" style={{ maxWidth: "var(--stage-w)" }} aria-label="Lesson controls">
+        <nav
+          className={`z-20 flex items-center gap-4 ${phone ? "sticky bottom-0 -mx-4 w-[calc(100%+2rem)] bg-[#141c19]/95 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-1px_0_rgba(238,235,225,.08)] backdrop-blur" : "relative mt-3 w-full"}`}
+          style={phone ? undefined : { maxWidth: "var(--stage-w)" }}
+          aria-label="Lesson controls"
+        >
           <button
             onClick={() => (phase === "playing" ? pause() : phase === "paused" ? resume() : jump(0))}
             className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-chalk text-[#16201c] shadow-lg"
@@ -550,7 +597,7 @@ function Stage({ lesson, intro, eyebrow, back }: { lesson: Lesson; intro: (start
         </nav>
       )}
 
-      <style>{`:root{--stage-w:min(1280px, 94vw, calc((100vh - 250px) * 16 / 9))}`}</style>
+      <style>{`:root{--stage-w:min(1280px, 94vw, calc((100vh - 250px) * 16 / 9))}@media (max-height:520px) and (min-width:768px){:root{--stage-w:min(94vw, calc((100vh - 130px) * 16 / 9))}}`}</style>
     </main>
   );
 }
@@ -584,18 +631,18 @@ function SetupCard({ initial, onStart, onDraft }: { initial: Learner; onStart: (
         e.preventDefault();
         onStart({ name, subject, examDate: exam || null });
       }}
-      className="absolute left-[6%] top-1/2 z-20 w-[44%] min-w-[280px] -translate-y-1/2"
+      className="stage-card relative z-20 md:absolute md:left-[6%] md:top-1/2 md:w-[44%] md:min-w-[280px] md:-translate-y-1/2"
     >
       <p className="font-hand text-[clamp(1.1rem,2vw,1.6rem)] text-chalk-blue">Hi, I&apos;m Sage.</p>
       <h1 className="font-chalk text-[clamp(2rem,4.6vw,4rem)] font-bold leading-[1.02] text-chalk">
         Before we start, tell me about you.
       </h1>
-      <div className="mt-[4%] grid gap-3">
+      <div className="clear-both mt-5 grid gap-3 md:mt-[4%]">
         <label className="grid gap-1">
           <span className="text-sm text-chalk-dim">Your first name</span>
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ama" autoComplete="given-name" required />
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1">
             <span className="text-sm text-chalk-dim">Subject you&apos;re studying</span>
             <input className={field} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Biology" />
@@ -657,7 +704,7 @@ function Quiz({
   };
 
   return (
-    <div className="absolute left-[6%] top-[9%] z-20 w-[62%]">
+    <div className="stage-card relative z-20 md:absolute md:left-[6%] md:top-[9%] md:w-[62%]">
       <p className="font-hand text-[clamp(1rem,1.7vw,1.4rem)] text-chalk-blue">From memory: question {i + 1} of {lesson.quiz.length}</p>
       <h2 className="mt-1 font-hand text-[clamp(1.6rem,3.4vw,3rem)] font-bold leading-tight text-chalk">{q.q}</h2>
       <textarea
@@ -666,7 +713,7 @@ function Quiz({
         disabled={checked !== null}
         placeholder="Type what you remember. Don't scroll back, that's the point."
         rows={3}
-        className="mt-4 w-full resize-none rounded-lg bg-black/25 px-4 py-3 font-hand text-[clamp(1.1rem,1.8vw,1.5rem)] text-chalk placeholder:text-chalk-dim/50 shadow-[inset_0_0_0_1.5px_rgba(238,235,225,.18)] focus:shadow-[inset_0_0_0_2px_rgba(244,214,106,.8)] focus:outline-none"
+        className="clear-both mt-4 w-full resize-none rounded-lg bg-black/25 px-4 py-3 font-hand text-[clamp(1.1rem,1.8vw,1.5rem)] text-chalk placeholder:text-chalk-dim/50 shadow-[inset_0_0_0_1.5px_rgba(238,235,225,.18)] focus:shadow-[inset_0_0_0_2px_rgba(244,214,106,.8)] focus:outline-none"
         autoFocus
       />
       {checked === null ? (
@@ -687,8 +734,8 @@ function Quiz({
 
 function Done({ result, onReplay }: { result: { score: number; of: number } | null; onReplay: () => void }) {
   return (
-    <div className="absolute left-[6%] top-1/2 z-20 w-[56%] -translate-y-1/2">
-      <p className="font-hand text-[clamp(1rem,1.8vw,1.5rem)] text-chalk-blue">Lesson complete</p>
+    <div className="stage-card relative z-20 md:absolute md:left-[6%] md:top-1/2 md:w-[56%] md:-translate-y-1/2">
+      <p className="font-hand text-[clamp(1.1rem,1.8vw,1.5rem)] text-chalk-blue">Lesson complete</p>
       <h2 className="font-chalk text-[clamp(2rem,4.4vw,3.8rem)] font-bold leading-tight">
         You recalled {result?.score ?? 0} of {result?.of ?? 3}.
       </h2>
@@ -725,7 +772,7 @@ function IntroCard({ lesson, onStart, picker, source }: { lesson: Lesson; onStar
   const words = lesson.scenes.reduce((n, s) => n + s.narration.replace(/\{\w+\}/g, "").split(/\s+/).length, 0);
   const minutes = Math.max(2, Math.round(words / 140 + lesson.scenes.length * 0.15));
   return (
-    <div className="absolute left-[6%] top-1/2 z-20 w-[50%] min-w-[280px] -translate-y-1/2">
+    <div className="stage-card relative z-20 md:absolute md:left-[6%] md:top-1/2 md:w-[50%] md:min-w-[280px] md:-translate-y-1/2">
       <p className="font-hand text-[clamp(1.1rem,2vw,1.6rem)] text-chalk-blue">
         {source ? (source.source.kind === "slides" ? `From your slides: ${source.source.file}` : "Written for you") : "Hi, I'm Sage."}
       </p>

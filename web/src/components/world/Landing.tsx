@@ -9,6 +9,7 @@ import TeacherOrb from "../TeacherOrb";
 import { INK, roughen } from "../Board";
 import Slate from "./Slate";
 import { useSage } from "./useSage";
+import { useMedia } from "./useMedia";
 import type { Doodle } from "@/lesson/doodles";
 
 const RESEARCH = "https://github.com/King-Eliah/studypilot/blob/main/docs/01-research.md";
@@ -40,6 +41,9 @@ const HERO_SHAPES: (Doodle | null)[] = [null, "bulb", null, "heart", null, "drop
 export default function Landing() {
   const { presence, spot } = useSage();
   const heroOn = useRef(true);
+  const wide = useMedia("(min-width: 1024px)");
+  // on a phone, Sage is the hero; once you scroll past it she tucks into the corner and keeps changing
+  const [docked, setDocked] = useState(false);
 
   // in the hero, Sage shows off: she turns into a few drawings and back
   useEffect(() => {
@@ -61,6 +65,9 @@ export default function Landing() {
       const els = document.querySelectorAll<HTMLElement>("[data-shape]");
       let shape = "hero";
       for (const el of els) if (el.getBoundingClientRect().top < innerHeight * 0.5) shape = el.dataset.shape ?? shape;
+      // the sign-off at the bottom has the screen to itself: she steps aside as soon as it comes up
+      const last = els[els.length - 1];
+      setDocked(shape !== "hero" && !!last && last.getBoundingClientRect().top > innerHeight * 0.97);
       if (shape === current) return;
       current = shape;
       heroOn.current = shape === "hero";
@@ -79,10 +86,14 @@ export default function Landing() {
         <div className="min-w-0">
           {/* hero */}
           <section id="hero" data-shape="hero" className="relative pt-[clamp(32px,9vh,110px)]">
-            <div className="float-right -mr-2 ml-2 w-[34vw] max-w-[190px] lg:hidden" aria-hidden>
-              <div className="aspect-square"><TeacherOrb presence={presence} className="h-full w-full" /></div>
-            </div>
-            <h1 className="font-chalk text-[clamp(3.4rem,10vw,9rem)] font-bold leading-[.9]">
+            {wide === false && (
+              <div className="relative mx-auto -mt-4 mb-1 aspect-square w-[min(68vw,340px)]" aria-hidden>
+                <div className={docked ? "sage-dock" : "absolute inset-0"}>
+                  <TeacherOrb presence={presence} className="h-full w-full" />
+                </div>
+              </div>
+            )}
+            <h1 className="font-chalk text-[clamp(3.6rem,16vw,9rem)] font-bold leading-[.9] lg:text-[clamp(3.4rem,10vw,9rem)]">
               <span className="write-on block" style={{ ["--d" as string]: ".3s", ["--dur" as string]: "1s" }}>Learn how</span>
               <span className="write-on block" style={{ ["--d" as string]: "1.1s", ["--dur" as string]: "1s" }}>to learn.</span>
             </h1>
@@ -92,18 +103,20 @@ export default function Landing() {
             <p className="write-on mt-6 font-hand text-[clamp(1.4rem,2.6vw,2.2rem)] text-chalk-blue" style={{ ["--d" as string]: "2.2s", ["--dur" as string]: "1.2s" }}>
               A teacher who draws, talks, and makes you think.
             </p>
-            <p className="fade-in mt-6 max-w-[52ch] text-[1.1rem] leading-relaxed text-chalk/80" style={{ ["--d" as string]: "3s" }}>
-              Sage explains things the way a good teacher does: out loud, at a chalkboard, at your level. Pick a class, ask about
-              anything, or hand over your lecture slides. Your first lesson is how to study, from the research.
-            </p>
-            <div className="fade-in mt-9 flex flex-wrap items-center gap-6" style={{ ["--d" as string]: "3.2s" }}>
-              <Link href="/app" className="btn-chalk text-lg">Come in</Link>
-              <a href="#how" className="font-hand text-[1.3rem] text-chalk-dim underline decoration-dashed underline-offset-4 hover:text-chalk">How a lesson works</a>
+            <div className="flex flex-col">
+              <p className="fade-in order-2 mt-8 max-w-[52ch] text-[1.1rem] leading-relaxed text-chalk/80 lg:order-1 lg:mt-6" style={{ ["--d" as string]: "3s" }}>
+                Sage explains things the way a good teacher does: out loud, at a chalkboard, at your level. Pick a class, ask about
+                anything, or hand over your lecture slides. Your first lesson is how to study, from the research.
+              </p>
+              <div className="fade-in order-1 mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 lg:order-2 lg:mt-9" style={{ ["--d" as string]: "3.2s" }}>
+                <Link href="/app" className="btn-chalk text-lg">Come in</Link>
+                <a href="#how" className="font-hand text-[1.3rem] text-chalk-dim underline decoration-dashed underline-offset-4 hover:text-chalk">How a lesson works</a>
+              </div>
             </div>
           </section>
 
           {/* the problem */}
-          <section data-shape="magnifier" className="mt-[22vh]">
+          <section data-shape="magnifier" className="mt-28 lg:mt-[22vh]">
             <h2 className="font-chalk text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[1]">Most students study the hard way.</h2>
             <p className="mt-5 max-w-[56ch] text-[1.1rem] leading-relaxed text-chalk/80">
               In 2013, five psychologists reviewed hundreds of studies on ten popular study methods. Only two earned their top
@@ -115,7 +128,7 @@ export default function Landing() {
           </section>
 
           {/* the guardrail */}
-          <section data-shape="question" className="mt-[22vh]">
+          <section data-shape="question" className="mt-28 lg:mt-[22vh]">
             <h2 className="font-chalk text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[1]">A tutor that won&apos;t do your homework.</h2>
             <p className="mt-5 max-w-[56ch] text-[1.1rem] leading-relaxed text-chalk/80">
               In a 2025 study of about 1,000 high school maths students, those given a plain AI chatbot scored higher in practice,
@@ -144,7 +157,7 @@ export default function Landing() {
           </section>
 
           {/* anyone */}
-          <section data-shape="drop" className="mt-[22vh]">
+          <section data-shape="drop" className="mt-28 lg:mt-[22vh]">
             <h2 className="font-chalk text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[1]">The same idea, for a kid or a grown-up.</h2>
             <p className="mt-5 max-w-[56ch] text-[1.1rem] leading-relaxed text-chalk/80">
               Tell Sage who&apos;s learning and the lesson changes: the words, the examples, how fast she talks and how much goes on
@@ -165,7 +178,7 @@ export default function Landing() {
           </section>
 
           {/* how a lesson works */}
-          <section id="how" data-shape="star" className="mt-[22vh]">
+          <section id="how" data-shape="star" className="mt-28 lg:mt-[22vh]">
             <h2 className="font-chalk text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[1]">How a lesson works</h2>
             <ol className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2">
               {STEPS.map((s, i) => (
@@ -181,7 +194,7 @@ export default function Landing() {
           </section>
 
           {/* close */}
-          <section data-shape="bulb" className="mt-[24vh] pb-[10vh]">
+          <section data-shape="bulb" className="mt-28 pb-28 lg:mt-[24vh] lg:pb-[10vh]">
             <p className="font-hand text-[clamp(1.4rem,2.4vw,2rem)] text-chalk-blue">Ready when you are.</p>
             <h2 className="mt-1 font-chalk text-[clamp(3rem,8vw,6.6rem)] font-bold leading-[.92]">Pull up a chair.</h2>
             <Link href="/app" className="btn-chalk mt-9 text-lg">Come in</Link>
@@ -191,9 +204,9 @@ export default function Landing() {
 
         {/* Sage follows you down the page */}
         <aside className="hidden lg:block" aria-hidden>
-          <div ref={spot} className="sticky top-[12vh] mt-16 aspect-square w-full">
+          {wide && <div ref={spot} className="sticky top-[12vh] mt-16 aspect-square w-full">
             <TeacherOrb presence={presence} className="h-full w-full" />
-          </div>
+          </div>}
         </aside>
       </div>
     </Slate>
@@ -203,33 +216,38 @@ export default function Landing() {
 /** Dunlosky et al. (2013) utility ratings, drawn in chalk when they scroll into view. */
 function ChalkBars() {
   const box = useRef<HTMLDivElement>(null);
+  const narrow = useMedia("(max-width: 639px)");
   const [on, setOn] = useState(false);
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setOn(true), { threshold: 0.4 });
     if (box.current) io.observe(box.current);
     return () => io.disconnect();
   }, []);
+  // wide: label, then the bar beside it. narrow: label above its bar, so the words stay big on a phone
   const bars = useMemo(
     () =>
       BARS.map((b, i) => {
-        const y = 40 + i * 78;
-        const len = b.rating === "high" ? 470 : b.rating === "moderate" ? 290 : 100;
-        return { ...b, y, len, d: roughen(`M 360 ${y} L ${360 + len} ${y + 2}`, 30, 0.6, i * 11 + 4) };
+        const len = narrow
+          ? (b.rating === "high" ? 270 : b.rating === "moderate" ? 170 : 60)
+          : (b.rating === "high" ? 470 : b.rating === "moderate" ? 290 : 100);
+        const y = narrow ? 30 + i * 96 : 40 + i * 78;
+        const bx = narrow ? 14 : 360, by = narrow ? y + 46 : y;
+        return { ...b, y, by, len, bx, d: roughen(`M ${bx} ${by} L ${bx + len} ${by + 2}`, 30, 0.6, i * 11 + 4) };
       }),
-    [],
+    [narrow],
   );
   const ink = (r: string) => (r === "high" ? INK.yellow : r === "moderate" ? INK.white : INK.pink);
   return (
     <div ref={box} className="mt-10 max-w-[900px]">
-      <svg viewBox="0 0 960 500" className="w-full" role="img" aria-label="Study methods rated: testing yourself and spacing it out high; explaining why and mixing problem types moderate; highlighting and rereading low.">
+      <svg viewBox={narrow ? "0 0 420 590" : "0 0 960 500"} className="w-full" role="img" aria-label="Study methods rated: testing yourself and spacing it out high; explaining why and mixing problem types moderate; highlighting and rereading low.">
         {bars.map((b, i) => (
           <g key={b.label}>
-            <text x="0" y={b.y + 12} fill={INK.white} style={{ fontFamily: "var(--font-hand)", fontSize: 34 }}>{b.label}</text>
+            <text x="0" y={b.y + 12} fill={INK.white} style={{ fontFamily: "var(--font-hand)", fontSize: narrow ? 30 : 34 }}>{b.label}</text>
             {on && (
-              <path d={b.d} pathLength={1} className="chalk-draw" fill="none" stroke={ink(b.rating)} strokeWidth="30" strokeLinecap="round" opacity=".85" style={{ ["--d" as string]: `${i * 0.18}s`, ["--dur" as string]: ".7s" }} />
+              <path d={b.d} pathLength={1} className="chalk-draw" fill="none" stroke={ink(b.rating)} strokeWidth={narrow ? 24 : 30} strokeLinecap="round" opacity=".85" style={{ ["--d" as string]: `${i * 0.18}s`, ["--dur" as string]: ".7s" }} />
             )}
             {on && (
-              <text x={380 + b.len + 24} y={b.y + 12} fill={INK.blue} className="fade-in" style={{ fontFamily: "var(--font-hand)", fontSize: 28, ["--d" as string]: `${i * 0.18 + 0.6}s` }}>{b.rating}</text>
+              <text x={b.bx + b.len + (narrow ? 26 : 44)} y={b.by + 10} fill={INK.blue} className="fade-in" style={{ fontFamily: "var(--font-hand)", fontSize: 28, ["--d" as string]: `${i * 0.18 + 0.6}s` }}>{b.rating}</text>
             )}
           </g>
         ))}
